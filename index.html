@@ -1,0 +1,1825 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>サイエンスラボ — 理科探究ゲーム</title>
+<style>
+:root {
+  --bg: #F0F4FF;
+  --surface: #FFFFFF;
+  --blue: #3B6FE8;
+  --blue-light: #6B99FF;
+  --blue-dark: #2150C0;
+  --green: #2DBF7A;
+  --green-light: #E8FBF2;
+  --red: #F04E4E;
+  --red-light: #FFF0F0;
+  --yellow: #FFB800;
+  --yellow-light: #FFF8E1;
+  --purple: #9B59B6;
+  --gray: #8A95A8;
+  --gray-light: #F5F7FA;
+  --text: #1A2340;
+  --text-sub: #5C6880;
+  --border: #DDE4F5;
+  --shadow: 0 4px 20px rgba(59,111,232,0.1);
+  --shadow-card: 0 2px 12px rgba(0,0,0,0.07);
+  --radius: 16px;
+  --radius-sm: 10px;
+  --radius-lg: 24px;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{font-family:'Hiragino Kaku Gothic ProN','Noto Sans JP',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden;font-size:15px}
+button{cursor:pointer;font-family:inherit;border:none;outline:none}
+input{font-family:inherit;outline:none}
+
+/* ===== SCREENS ===== */
+.screen{display:none;min-height:100vh;flex-direction:column}
+.screen.active{display:flex}
+
+/* ===== TITLE ===== */
+#titleScreen{background:linear-gradient(135deg,#1A2F7A 0%,#3B6FE8 50%,#6B3FD8 100%);align-items:center;justify-content:center;position:relative;overflow:hidden}
+.title-bubbles{position:absolute;inset:0;pointer-events:none}
+.bubble{position:absolute;border-radius:50%;opacity:0.08;animation:floatBubble linear infinite}
+@keyframes floatBubble{0%{transform:translateY(100vh) scale(0)}100%{transform:translateY(-200px) scale(1)}}
+.title-logo{text-align:center;z-index:1}
+.title-icon{font-size:80px;display:block;animation:pulse 2s ease-in-out infinite}
+@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.08)}}
+.title-name{font-size:42px;font-weight:900;color:#fff;letter-spacing:0.02em;text-shadow:0 4px 20px rgba(0,0,0,0.3);margin:12px 0 4px}
+.title-sub{font-size:16px;color:rgba(255,255,255,0.75);letter-spacing:0.08em;margin-bottom:40px}
+.title-badge{display:inline-block;background:rgba(255,184,0,0.2);border:2px solid var(--yellow);color:var(--yellow);font-size:13px;font-weight:700;padding:4px 14px;border-radius:20px;margin-bottom:32px}
+.btn-start{background:var(--yellow);color:#1A2340;font-size:20px;font-weight:900;padding:18px 60px;border-radius:50px;box-shadow:0 8px 30px rgba(255,184,0,0.45);transition:transform 0.15s,box-shadow 0.15s;letter-spacing:0.04em}
+.btn-start:hover{transform:translateY(-3px);box-shadow:0 12px 35px rgba(255,184,0,0.55)}
+.btn-start:active{transform:translateY(0)}
+
+/* ===== NAV ===== */
+.nav-bar{position:fixed;bottom:0;left:0;right:0;background:var(--surface);border-top:2px solid var(--border);display:flex;align-items:center;justify-content:space-around;padding:10px 0 max(10px,env(safe-area-inset-bottom));z-index:100;box-shadow:0 -4px 20px rgba(0,0,0,0.06)}
+.nav-btn{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:10px;font-weight:700;color:var(--gray);background:none;padding:6px 12px;border-radius:12px;transition:all 0.15s;min-width:52px}
+.nav-btn .nav-icon{font-size:22px;line-height:1}
+.nav-btn.active{color:var(--blue)}
+.nav-btn.active .nav-icon{filter:drop-shadow(0 2px 6px rgba(59,111,232,0.4))}
+
+/* ===== PAGE WRAPPER ===== */
+.page-wrap{flex:1;overflow-y:auto;padding:16px 16px calc(80px + env(safe-area-inset-bottom));max-width:480px;margin:0 auto;width:100%}
+.page-header{display:flex;align-items:center;gap:10px;margin-bottom:20px;padding-top:8px}
+.page-title{font-size:22px;font-weight:900;color:var(--text)}
+.page-icon{font-size:28px}
+.back-btn{background:var(--gray-light);border-radius:10px;padding:8px 10px;font-size:18px;color:var(--text-sub);margin-right:4px}
+
+/* ===== CARDS ===== */
+.card{background:var(--surface);border-radius:var(--radius);box-shadow:var(--shadow-card);padding:18px;margin-bottom:14px;border:1.5px solid var(--border)}
+.card-sm{padding:14px}
+.section-label{font-size:11px;font-weight:800;color:var(--blue);letter-spacing:0.12em;text-transform:uppercase;margin-bottom:10px}
+
+/* ===== HOME ===== */
+.home-header{background:linear-gradient(135deg,var(--blue-dark),var(--blue));border-radius:var(--radius-lg);padding:20px;color:#fff;margin-bottom:16px;position:relative;overflow:hidden}
+.home-header::after{content:'🔬';position:absolute;right:-10px;bottom:-10px;font-size:90px;opacity:0.12}
+.home-greeting{font-size:13px;opacity:0.8;margin-bottom:4px}
+.home-rank{font-size:24px;font-weight:900;margin-bottom:12px}
+.home-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.stat-box{background:rgba(255,255,255,0.15);border-radius:10px;padding:10px;text-align:center}
+.stat-val{font-size:20px;font-weight:900;display:block}
+.stat-lbl{font-size:10px;opacity:0.8}
+.home-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px}
+.home-card{background:var(--surface);border-radius:var(--radius);padding:18px 14px;text-align:center;border:2px solid var(--border);cursor:pointer;transition:all 0.15s;position:relative;overflow:hidden;box-shadow:var(--shadow-card)}
+.home-card:hover{transform:translateY(-3px);box-shadow:var(--shadow)}
+.home-card:active{transform:scale(0.97)}
+.home-card .card-emoji{font-size:38px;display:block;margin-bottom:8px}
+.home-card .card-title{font-size:14px;font-weight:800;color:var(--text)}
+.home-card .card-sub{font-size:11px;color:var(--text-sub);margin-top:4px}
+.home-card.featured{grid-column:span 2;display:flex;align-items:center;gap:16px;text-align:left;background:linear-gradient(135deg,#E8F0FF,#F0E8FF);border-color:#C0CCEE}
+.home-card.featured .card-emoji{font-size:52px;margin:0;flex-shrink:0}
+.home-card.featured .card-badge{display:inline-block;background:var(--blue);color:#fff;font-size:10px;font-weight:800;padding:3px 10px;border-radius:20px;margin-bottom:6px}
+
+/* ===== QUIZ ===== */
+.quiz-header{background:var(--blue);color:#fff;border-radius:var(--radius);padding:16px;margin-bottom:16px}
+.quiz-meta{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.quiz-tag{background:rgba(255,255,255,0.2);font-size:11px;font-weight:700;padding:4px 10px;border-radius:20px}
+.quiz-num{font-size:12px;opacity:0.8}
+.quiz-progress{height:6px;background:rgba(255,255,255,0.25);border-radius:3px}
+.quiz-progress-fill{height:100%;background:var(--yellow);border-radius:3px;transition:width 0.4s ease}
+.quiz-question{font-size:18px;font-weight:700;line-height:1.5;padding:20px 0}
+.choices{display:flex;flex-direction:column;gap:12px}
+.choice-btn{background:var(--surface);border:2.5px solid var(--border);border-radius:var(--radius);padding:16px 18px;font-size:15px;font-weight:600;text-align:left;color:var(--text);transition:all 0.18s;position:relative;display:flex;align-items:center;gap:12px}
+.choice-label{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:8px;background:var(--gray-light);font-size:13px;font-weight:900;color:var(--text-sub);flex-shrink:0;transition:all 0.18s}
+.choice-btn:hover:not(:disabled){border-color:var(--blue);background:#F0F4FF}
+.choice-btn:hover:not(:disabled) .choice-label{background:var(--blue);color:#fff}
+.choice-btn.correct{border-color:var(--green);background:var(--green-light)}
+.choice-btn.correct .choice-label{background:var(--green);color:#fff}
+.choice-btn.wrong{border-color:var(--red);background:var(--red-light)}
+.choice-btn.wrong .choice-label{background:var(--red);color:#fff}
+.choice-btn:disabled{opacity:0.7;cursor:not-allowed}
+.quiz-explain{background:var(--yellow-light);border:2px solid var(--yellow);border-radius:var(--radius);padding:16px;margin-top:16px;display:none;animation:fadeIn 0.3s ease}
+.quiz-explain.show{display:block}
+.explain-title{font-size:12px;font-weight:800;color:#7A5800;margin-bottom:8px}
+.explain-text{font-size:14px;line-height:1.6;color:var(--text)}
+.quiz-next{background:var(--blue);color:#fff;font-size:16px;font-weight:800;padding:16px;border-radius:var(--radius);width:100%;margin-top:16px;transition:all 0.15s;display:none}
+.quiz-next.show{display:block}
+.quiz-next:hover{background:var(--blue-dark)}
+
+/* ===== RESULT ===== */
+.result-hero{text-align:center;padding:30px 0 20px}
+.result-icon{font-size:80px;display:block;animation:bounce 0.6s ease}
+@keyframes bounce{0%,100%{transform:scale(1)}50%{transform:scale(1.2)}}
+.result-score{font-size:64px;font-weight:900;color:var(--blue);line-height:1}
+.result-label{font-size:14px;color:var(--text-sub);margin-top:6px}
+.result-rank-badge{display:inline-block;padding:8px 24px;border-radius:50px;font-size:18px;font-weight:900;margin:16px 0}
+.rank-S{background:linear-gradient(135deg,#FFD700,#FF8C00);color:#fff}
+.rank-A{background:var(--blue);color:#fff}
+.rank-B{background:var(--green);color:#fff}
+.rank-C{background:var(--gray);color:#fff}
+.rp-gain{display:flex;align-items:center;justify-content:center;gap:8px;font-size:22px;font-weight:900;color:var(--yellow);margin:10px 0}
+.btn-primary{background:var(--blue);color:#fff;font-size:16px;font-weight:800;padding:16px;border-radius:var(--radius);width:100%;margin-bottom:10px;transition:all 0.15s}
+.btn-primary:hover{background:var(--blue-dark)}
+.btn-secondary{background:var(--gray-light);color:var(--text);font-size:15px;font-weight:700;padding:14px;border-radius:var(--radius);width:100%;transition:all 0.15s}
+.btn-secondary:hover{background:var(--border)}
+
+/* ===== ZUKAN (ENCYCLOPEDIA) ===== */
+.unit-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.unit-card{background:var(--surface);border-radius:var(--radius);border:2px solid var(--border);padding:14px;cursor:pointer;transition:all 0.15s;box-shadow:var(--shadow-card)}
+.unit-card:hover{transform:translateY(-2px);border-color:var(--blue)}
+.unit-card .unit-emoji{font-size:32px;display:block;margin-bottom:6px}
+.unit-card .unit-name{font-size:13px;font-weight:800;margin-bottom:4px}
+.unit-card .unit-progress{height:5px;background:var(--gray-light);border-radius:3px;overflow:hidden}
+.unit-card .unit-progress-fill{height:100%;background:var(--green);border-radius:3px}
+.unit-card .unit-count{font-size:10px;color:var(--text-sub);margin-top:4px}
+.unit-card.locked{opacity:0.5}
+
+/* ===== ZUKAN PAGE ===== */
+.zukan-page{background:var(--surface);border-radius:var(--radius);border:2px solid var(--border);overflow:hidden;margin-bottom:16px}
+.zukan-page-header{background:linear-gradient(135deg,#E8F4FF,#F0EEFF);padding:16px;border-bottom:2px solid var(--border)}
+.zukan-illust{width:100%;height:160px;background:linear-gradient(135deg,var(--gray-light),#E8F0FF);display:flex;align-items:center;justify-content:center;font-size:80px;border-bottom:2px solid var(--border)}
+.zukan-body{padding:16px}
+.zukan-title{font-size:20px;font-weight:900;color:var(--text);margin-bottom:4px}
+.zukan-grade{font-size:11px;color:var(--text-sub);margin-bottom:12px}
+.zukan-memo{background:var(--yellow-light);border-left:4px solid var(--yellow);padding:12px;border-radius:0 var(--radius-sm) var(--radius-sm) 0;font-size:13px;line-height:1.6}
+.zukan-memo-title{font-size:11px;font-weight:800;color:#7A5800;margin-bottom:6px}
+.zukan-keywords{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.keyword-tag{background:var(--blue);color:#fff;font-size:11px;font-weight:700;padding:4px 10px;border-radius:20px}
+
+/* ===== BOOKSHELF ===== */
+.shelf{background:linear-gradient(180deg,#F5E6C8 0%,#E8C980 100%);border-radius:var(--radius);padding:16px;margin-bottom:16px;border:2px solid #D4A830;box-shadow:0 4px 12px rgba(212,168,48,0.2)}
+.shelf-label{font-size:12px;font-weight:800;color:#7A5800;margin-bottom:12px}
+.shelf-row{display:flex;gap:8px;overflow-x:auto;padding-bottom:8px}
+.shelf-row::-webkit-scrollbar{height:4px}
+.shelf-row::-webkit-scrollbar-track{background:rgba(0,0,0,0.05);border-radius:2px}
+.shelf-row::-webkit-scrollbar-thumb{background:rgba(0,0,0,0.2);border-radius:2px}
+.book{flex-shrink:0;width:64px;cursor:pointer;transition:transform 0.15s}
+.book:hover{transform:translateY(-6px)}
+.book-spine{height:100px;border-radius:4px 6px 6px 4px;display:flex;align-items:center;justify-content:center;writing-mode:vertical-rl;font-size:10px;font-weight:800;color:#fff;padding:8px 6px;box-shadow:3px 3px 8px rgba(0,0,0,0.25),inset -2px 0 5px rgba(0,0,0,0.15);position:relative;overflow:hidden}
+.book-spine::before{content:'';position:absolute;left:0;top:0;bottom:0;width:8px;background:rgba(0,0,0,0.15)}
+.book-star{font-size:16px;text-align:center;margin-top:4px}
+.book.locked .book-spine{background:linear-gradient(180deg,#C0C0C0,#A0A0A0)!important;filter:grayscale(1)}
+
+/* ===== TEST MODE ===== */
+.test-header{background:linear-gradient(135deg,#2D1B6B,#6B3FD8);color:#fff;border-radius:var(--radius);padding:20px;margin-bottom:16px;text-align:center}
+.test-timer{font-size:48px;font-weight:900;font-variant-numeric:tabular-nums;color:var(--yellow)}
+.test-progress-bar{height:8px;background:rgba(255,255,255,0.2);border-radius:4px;margin-top:12px}
+.test-progress-fill{height:100%;background:var(--yellow);border-radius:4px;transition:width 0.3s ease}
+
+/* ===== AI ANALYSIS ===== */
+.analysis-card{background:var(--surface);border-radius:var(--radius);border:2px solid var(--border);overflow:hidden;margin-bottom:14px}
+.analysis-header{background:linear-gradient(135deg,#1A3A5C,#2D6FA8);padding:14px 16px;color:#fff;font-size:14px;font-weight:800}
+.analysis-body{padding:16px}
+.unit-bar-row{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.unit-bar-name{font-size:12px;font-weight:700;color:var(--text);flex:0 0 60px}
+.unit-bar-track{flex:1;height:10px;background:var(--gray-light);border-radius:5px;overflow:hidden}
+.unit-bar-fill{height:100%;border-radius:5px;transition:width 0.8s ease}
+.unit-bar-val{font-size:12px;font-weight:800;flex:0 0 36px;text-align:right}
+.ai-chip{display:inline-flex;align-items:center;gap:6px;background:linear-gradient(135deg,#E8F0FF,#F0EEFF);border:1.5px solid var(--border);border-radius:50px;padding:8px 14px;font-size:12px;font-weight:700;color:var(--blue);margin:4px}
+.weak-alert{background:var(--red-light);border:2px solid var(--red);border-radius:var(--radius);padding:14px;margin-bottom:14px}
+.weak-title{font-size:13px;font-weight:800;color:var(--red);margin-bottom:8px}
+
+/* ===== MY PAGE ===== */
+.mypage-hero{background:linear-gradient(135deg,#1A2F7A,#3B6FE8);border-radius:var(--radius-lg);padding:24px;color:#fff;text-align:center;margin-bottom:16px;position:relative;overflow:hidden}
+.mypage-avatar{font-size:64px;display:block;margin-bottom:10px}
+.mypage-name{font-size:20px;font-weight:900;margin-bottom:4px}
+.mypage-rank-badge{display:inline-block;background:var(--yellow);color:#1A2340;font-size:15px;font-weight:900;padding:5px 18px;border-radius:20px;margin-bottom:12px}
+.mypage-rp{font-size:32px;font-weight:900;color:var(--yellow)}
+.mypage-rp-label{font-size:11px;opacity:0.8}
+.mypage-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:14px}
+.mypage-stat{background:rgba(255,255,255,0.12);border-radius:10px;padding:10px}
+.mypage-stat-val{font-size:22px;font-weight:900;display:block}
+.mypage-stat-lbl{font-size:10px;opacity:0.75}
+.badge-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.badge-item{text-align:center;cursor:pointer}
+.badge-emoji{font-size:36px;display:block;margin-bottom:4px}
+.badge-name{font-size:10px;color:var(--text-sub);font-weight:600}
+.badge-item.locked .badge-emoji{filter:grayscale(1) opacity(0.4)}
+.history-item{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--border)}
+.history-date{font-size:11px;color:var(--text-sub);flex:0 0 60px}
+.history-unit{font-size:13px;font-weight:700;flex:1}
+.history-score{font-size:13px;font-weight:800;color:var(--blue)}
+
+/* ===== MISSIONS ===== */
+.mission-card{background:var(--surface);border-radius:var(--radius);border:2px solid var(--border);padding:16px;margin-bottom:12px;display:flex;align-items:center;gap:14px;cursor:pointer;transition:all 0.15s;box-shadow:var(--shadow-card)}
+.mission-card.done{border-color:var(--green);background:var(--green-light)}
+.mission-icon{font-size:36px;flex-shrink:0}
+.mission-info{flex:1}
+.mission-title{font-size:14px;font-weight:800;margin-bottom:3px}
+.mission-desc{font-size:12px;color:var(--text-sub)}
+.mission-rp{display:flex;align-items:center;gap:4px;font-size:13px;font-weight:900;color:var(--yellow);margin-top:6px}
+.mission-check{font-size:28px;color:var(--green);flex-shrink:0}
+.mission-bar{height:5px;background:var(--gray-light);border-radius:3px;margin-top:8px;overflow:hidden}
+.mission-bar-fill{height:100%;background:var(--blue);border-radius:3px;transition:width 0.4s}
+.refresh-note{text-align:center;font-size:11px;color:var(--text-sub);padding:8px}
+
+/* ===== SETTINGS ===== */
+.setting-row{display:flex;align-items:center;justify-content:space-between;padding:14px 0;border-bottom:1px solid var(--border)}
+.setting-label{font-size:15px;font-weight:600}
+.setting-sub{font-size:12px;color:var(--text-sub);margin-top:2px}
+.toggle{position:relative;width:48px;height:26px;flex-shrink:0}
+.toggle input{opacity:0;width:0;height:0}
+.toggle-slider{position:absolute;inset:0;background:var(--border);border-radius:13px;transition:0.3s;cursor:pointer}
+.toggle-slider::before{content:'';position:absolute;width:20px;height:20px;left:3px;top:3px;background:#fff;border-radius:50%;transition:0.3s;box-shadow:0 2px 5px rgba(0,0,0,0.15)}
+.toggle input:checked+.toggle-slider{background:var(--green)}
+.toggle input:checked+.toggle-slider::before{transform:translateX(22px)}
+.grade-select{display:flex;gap:8px}
+.grade-btn{background:var(--gray-light);color:var(--text-sub);font-size:14px;font-weight:700;padding:8px 18px;border-radius:10px;transition:all 0.15s}
+.grade-btn.selected{background:var(--blue);color:#fff}
+.danger-btn{background:var(--red-light);color:var(--red);font-size:14px;font-weight:700;padding:12px 24px;border-radius:var(--radius-sm);border:2px solid var(--red)}
+
+/* ===== TOAST ===== */
+.toast{position:fixed;top:20px;left:50%;transform:translateX(-50%) translateY(-80px);background:#1A2340;color:#fff;font-size:14px;font-weight:700;padding:12px 24px;border-radius:50px;z-index:1000;transition:transform 0.35s cubic-bezier(0.34,1.56,0.64,1);white-space:nowrap;box-shadow:0 8px 30px rgba(0,0,0,0.3)}
+.toast.show{transform:translateX(-50%) translateY(0)}
+
+/* ===== RP BURST ===== */
+.rp-burst{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);font-size:36px;font-weight:900;color:var(--yellow);z-index:200;pointer-events:none;animation:rpBurst 1.2s ease forwards;text-shadow:0 0 20px rgba(255,184,0,0.5)}
+@keyframes rpBurst{0%{opacity:0;transform:translate(-50%,-50%) scale(0.5)}30%{opacity:1;transform:translate(-50%,-50%) scale(1.2)}70%{opacity:1;transform:translate(-50%,-70%) scale(1)}100%{opacity:0;transform:translate(-50%,-100%) scale(0.8)}}
+
+/* ===== ANIMATIONS ===== */
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+@keyframes slideIn{from{opacity:0;transform:translateX(-20px)}to{opacity:1;transform:translateX(0)}}
+.fade-in{animation:fadeIn 0.35s ease}
+.slide-in{animation:slideIn 0.3s ease}
+
+/* ===== EMPTY STATE ===== */
+.empty-state{text-align:center;padding:40px 20px;color:var(--text-sub)}
+.empty-icon{font-size:56px;display:block;margin-bottom:12px}
+.empty-msg{font-size:15px;font-weight:600}
+
+/* ===== MODAL ===== */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:500;display:flex;align-items:flex-end;justify-content:center;opacity:0;pointer-events:none;transition:opacity 0.3s}
+.modal-overlay.show{opacity:1;pointer-events:all}
+.modal-box{background:var(--surface);border-radius:var(--radius-lg) var(--radius-lg) 0 0;width:100%;max-width:480px;padding:24px;transform:translateY(100%);transition:transform 0.35s cubic-bezier(0.34,1.2,0.64,1)}
+.modal-overlay.show .modal-box{transform:translateY(0)}
+.modal-title{font-size:20px;font-weight:900;margin-bottom:16px;text-align:center}
+
+/* ===== SCROLLBAR ===== */
+::-webkit-scrollbar{width:4px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px}
+</style>
+</head>
+<body>
+
+<!-- ===== TITLE SCREEN ===== -->
+<div id="titleScreen" class="screen active">
+  <div class="title-bubbles" id="titleBubbles"></div>
+  <div class="title-logo">
+    <span class="title-icon">🔬</span>
+    <div class="title-name">サイエンスラボ</div>
+    <div class="title-sub">SCIENCE LAB — 理科探究ゲーム</div>
+    <div class="title-badge">小学5・6年生対応</div>
+    <button class="btn-start" onclick="goHome()">はじめる ▶</button>
+  </div>
+</div>
+
+<!-- ===== MAIN SCREEN ===== -->
+<div id="mainScreen" class="screen">
+  <!-- HOME -->
+  <div id="homeView" class="page-wrap fade-in">
+    <div class="home-header" id="homeHeader">
+      <div class="home-greeting">ようこそ、研究員！</div>
+      <div class="home-rank" id="homeRankText">🏆 ジュニア研究員</div>
+      <div class="home-stats">
+        <div class="stat-box"><span class="stat-val" id="homeRP">0</span><span class="stat-lbl">RP</span></div>
+        <div class="stat-box"><span class="stat-val" id="homeAcc">--</span><span class="stat-lbl">正答率</span></div>
+        <div class="stat-box"><span class="stat-val" id="homeStreak">0</span><span class="stat-lbl">連続日</span></div>
+      </div>
+      <div style="margin-top:12px">
+        <div style="display:flex;justify-content:space-between;font-size:10px;opacity:0.75;margin-bottom:5px">
+          <span>次のランクまで</span><span id="homeNextRankRP"></span>
+        </div>
+        <div style="height:6px;background:rgba(255,255,255,0.2);border-radius:3px">
+          <div id="homeRankBar" style="height:100%;background:var(--yellow);border-radius:3px;transition:width 0.8s ease;width:0%"></div>
+        </div>
+      </div>
+    </div>
+    <div class="home-grid">
+      <div class="home-card featured" onclick="startQuiz('random')">
+        <span class="card-emoji">⚡</span>
+        <div>
+          <span class="card-badge">おすすめ</span>
+          <div class="card-title">クイズに挑戦！</div>
+          <div class="card-sub">ランダム出題でRP獲得</div>
+        </div>
+      </div>
+      <div class="home-card" onclick="showView('studyView')">
+        <span class="card-emoji">📚</span>
+        <div class="card-title">図鑑を見る</div>
+        <div class="card-sub">単元を選んで学ぶ</div>
+      </div>
+      <div class="home-card" onclick="startTest()">
+        <span class="card-emoji">📝</span>
+        <div class="card-title">テストに挑戦</div>
+        <div class="card-sub">10問連続勝負</div>
+      </div>
+      <div class="home-card" onclick="showView('bookshelfView')">
+        <span class="card-emoji">📖</span>
+        <div class="card-title">本棚</div>
+        <div class="card-sub" id="bookshelfProgress">0冊解放</div>
+      </div>
+      <div class="home-card" onclick="showView('missionView')">
+        <span class="card-emoji">🎯</span>
+        <div class="card-title">ミッション</div>
+        <div class="card-sub" id="missionProgress">今日のタスク</div>
+      </div>
+      <div class="home-card" onclick="showView('analysisView')">
+        <span class="card-emoji">🤖</span>
+        <div class="card-title">AI分析</div>
+        <div class="card-sub">苦手を発見</div>
+      </div>
+      <div class="home-card" onclick="startQuiz('wrong_review')" id="wrongCard">
+        <span class="card-emoji">🔄</span>
+        <div class="card-title">復習問題</div>
+        <div class="card-sub" id="wrongCount">まちがい: 0問</div>
+      </div>
+    </div>
+    <div class="section-label">今日のおすすめ</div>
+    <div class="card" id="todayRec">
+      <div style="display:flex;align-items:center;gap:10px;cursor:pointer" onclick="startQuiz('recommend')">
+        <span style="font-size:28px">💡</span>
+        <div>
+          <div style="font-size:13px;font-weight:800" id="recTitle">データを集めています…</div>
+          <div style="font-size:11px;color:var(--text-sub)" id="recSub">クイズをするとAIが分析します</div>
+        </div>
+        <span style="font-size:20px;color:var(--blue);margin-left:auto">›</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- STUDY VIEW -->
+  <div id="studyView" class="page-wrap" style="display:none">
+    <div class="page-header">
+      <button class="back-btn" onclick="showView('homeView')">◀</button>
+      <span class="page-icon">📚</span>
+      <div class="page-title">学習図鑑</div>
+    </div>
+    <div class="section-label">学年を選ぶ</div>
+    <div class="grade-select" style="margin-bottom:16px">
+      <button class="grade-btn selected" id="gradeBtn5" onclick="setStudyGrade(5)">5年生</button>
+      <button class="grade-btn" id="gradeBtn6" onclick="setStudyGrade(6)">6年生</button>
+    </div>
+    <div class="unit-grid" id="unitGrid"></div>
+  </div>
+
+  <!-- ZUKAN PAGE VIEW -->
+  <div id="zukanView" class="page-wrap" style="display:none">
+    <div class="page-header">
+      <button class="back-btn" onclick="showView('studyView')">◀</button>
+      <span class="page-icon" id="zukanIcon">🌱</span>
+      <div class="page-title" id="zukanTitle">発芽と成長</div>
+    </div>
+    <div id="zukanContent"></div>
+    <button class="btn-primary" id="zukanQuizBtn" onclick="startUnitQuiz()">この単元のクイズ ▶</button>
+  </div>
+
+  <!-- BOOKSHELF VIEW -->
+  <div id="bookshelfView" class="page-wrap" style="display:none">
+    <div class="page-header">
+      <button class="back-btn" onclick="showView('homeView')">◀</button>
+      <span class="page-icon">📖</span>
+      <div class="page-title">本棚</div>
+    </div>
+    <div class="card" style="margin-bottom:16px">
+      <div style="font-size:13px;color:var(--text-sub)">学習を進めると本が増えていくよ！クイズで正解するほど本が解放されます。</div>
+    </div>
+    <div id="bookshelfContent"></div>
+  </div>
+
+  <!-- QUIZ VIEW -->
+  <div id="quizView" class="page-wrap" style="display:none">
+    <div class="quiz-header">
+      <div class="quiz-meta">
+        <span class="quiz-tag" id="quizUnitTag">植物</span>
+        <span class="quiz-num" id="quizNum">1 / 10</span>
+      </div>
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
+        <span id="quizDiff" style="font-size:13px"></span>
+        <span id="quizGrade" style="font-size:11px;opacity:0.75"></span>
+      </div>
+      <div class="quiz-progress">
+        <div class="quiz-progress-fill" id="quizProgressFill" style="width:10%"></div>
+      </div>
+    </div>
+    <div class="quiz-question" id="quizQuestion">問題文がここに表示されます</div>
+    <div class="choices" id="choiceList"></div>
+    <div class="quiz-explain" id="quizExplain">
+      <div class="explain-title">📓 博士メモ</div>
+      <div class="explain-text" id="explainText"></div>
+    </div>
+    <button class="quiz-next" id="quizNextBtn" onclick="nextQuestion()">つぎへ ▶</button>
+    <button class="btn-secondary" style="margin-top:12px" onclick="confirmQuit()">やめる</button>
+  </div>
+
+  <!-- TEST VIEW -->
+  <div id="testView" class="page-wrap" style="display:none">
+    <div class="test-header">
+      <div style="font-size:12px;opacity:0.8;margin-bottom:4px">テストモード</div>
+      <div class="test-timer" id="testTimer">60</div>
+      <div style="font-size:11px;opacity:0.7;margin-top:4px" id="testQNum">問題 1 / 10</div>
+      <div class="test-progress-bar">
+        <div class="test-progress-fill" id="testProgressFill" style="width:10%"></div>
+      </div>
+    </div>
+    <div class="quiz-question" id="testQuestion">問題文</div>
+    <div class="choices" id="testChoiceList"></div>
+    <button class="btn-secondary" style="margin-top:16px" onclick="confirmTestQuit()">テストをやめる</button>
+  </div>
+
+  <!-- RESULT VIEW -->
+  <div id="resultView" class="page-wrap" style="display:none">
+    <div class="result-hero">
+      <span class="result-icon" id="resultIcon">🎉</span>
+      <div class="result-score" id="resultScore">8 / 10</div>
+      <div class="result-label">問正解</div>
+      <div class="result-rank-badge" id="resultRankBadge">Aランク</div>
+      <div class="rp-gain" id="resultRpGain">✨ +<span id="resultRpNum">50</span> RP</div>
+    </div>
+    <div class="card" id="resultStats">
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px;text-align:center">
+        <div><div style="font-size:22px;font-weight:900;color:var(--green)" id="rCorrect">0</div><div style="font-size:11px;color:var(--text-sub)">正解</div></div>
+        <div><div style="font-size:22px;font-weight:900;color:var(--red)" id="rWrong">0</div><div style="font-size:11px;color:var(--text-sub)">不正解</div></div>
+        <div><div style="font-size:22px;font-weight:900;color:var(--blue)" id="rTime">--</div><div style="font-size:11px;color:var(--text-sub)">秒</div></div>
+      </div>
+    </div>
+    <div id="wrongReviewSection"></div>
+    <button class="btn-primary" onclick="startQuiz('random')">もう一度チャレンジ！</button>
+    <button class="btn-secondary" style="margin-bottom:10px" onclick="showView('homeView')">ホームへ戻る</button>
+  </div>
+
+  <!-- ANALYSIS VIEW -->
+  <div id="analysisView" class="page-wrap" style="display:none">
+    <div class="page-header">
+      <button class="back-btn" onclick="showView('homeView')">◀</button>
+      <span class="page-icon">🤖</span>
+      <div class="page-title">AI分析</div>
+    </div>
+    <div id="analysisContent"></div>
+  </div>
+
+  <!-- MYPAGE VIEW -->
+  <div id="mypageView" class="page-wrap" style="display:none">
+    <div class="mypage-hero">
+      <span class="mypage-avatar">🔬</span>
+      <div class="mypage-name" id="mpName">理科探究者</div>
+      <div class="mypage-rank-badge" id="mpRank">ジュニア研究員</div>
+      <div class="mypage-rp" id="mpRp">0</div>
+      <div class="mypage-rp-label">RP（研究ポイント）</div>
+      <div class="mypage-stats">
+        <div class="mypage-stat"><span class="mypage-stat-val" id="mpTotal">0</span><span class="mypage-stat-lbl">総問題数</span></div>
+        <div class="mypage-stat"><span class="mypage-stat-val" id="mpAcc">--</span><span class="mypage-stat-lbl">正答率</span></div>
+        <div class="mypage-stat"><span class="mypage-stat-val" id="mpDays">0</span><span class="mypage-stat-lbl">学習日数</span></div>
+      </div>
+    </div>
+    <div class="section-label">バッジコレクション</div>
+    <div class="card">
+      <div class="badge-grid" id="badgeGrid"></div>
+    </div>
+    <div class="section-label">学習履歴</div>
+    <div class="card">
+      <div id="historyList"></div>
+    </div>
+  </div>
+
+  <!-- MISSION VIEW -->
+  <div id="missionView" class="page-wrap" style="display:none">
+    <div class="page-header">
+      <button class="back-btn" onclick="showView('homeView')">◀</button>
+      <span class="page-icon">🎯</span>
+      <div class="page-title">デイリーミッション</div>
+    </div>
+    <div class="card" style="background:linear-gradient(135deg,#E8F0FF,#F0EEFF);border-color:var(--blue)">
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px">
+        <span style="font-size:20px">📅</span>
+        <div style="font-size:13px;font-weight:800;color:var(--blue)" id="missionDate">今日のミッション</div>
+      </div>
+      <div style="font-size:11px;color:var(--text-sub)">毎朝5:30にリセットされます</div>
+    </div>
+    <div id="missionList"></div>
+    <div class="refresh-note" id="refreshNote"></div>
+  </div>
+
+  <!-- SETTINGS VIEW -->
+  <div id="settingsView" class="page-wrap" style="display:none">
+    <div class="page-header">
+      <button class="back-btn" onclick="showView('homeView')">◀</button>
+      <span class="page-icon">⚙️</span>
+      <div class="page-title">設定</div>
+    </div>
+    <div class="card">
+      <div class="section-label">学年設定</div>
+      <div class="setting-row">
+        <div><div class="setting-label">学習する学年</div><div class="setting-sub">クイズや図鑑の対象学年</div></div>
+        <div class="grade-select">
+          <button class="grade-btn" id="setGrade5" onclick="setGrade(5)">5年</button>
+          <button class="grade-btn" id="setGrade6" onclick="setGrade(6)">6年</button>
+          <button class="grade-btn" id="setGradeBoth" onclick="setGrade(0)">両方</button>
+        </div>
+      </div>
+      <div class="setting-row">
+        <div><div class="setting-label">効果音</div></div>
+        <label class="toggle"><input type="checkbox" id="soundToggle" onchange="saveSetting('sound',this.checked)" checked><span class="toggle-slider"></span></label>
+      </div>
+      <div class="setting-row">
+        <div><div class="setting-label">アニメーション</div></div>
+        <label class="toggle"><input type="checkbox" id="animToggle" onchange="saveSetting('anim',this.checked)" checked><span class="toggle-slider"></span></label>
+      </div>
+      <div class="setting-row">
+        <div><div class="setting-label">難易度</div><div class="setting-sub">クイズの難しさ</div></div>
+        <select id="diffSelect" onchange="saveSetting('diff',this.value)" style="background:var(--gray-light);border:none;padding:8px 12px;border-radius:10px;font-weight:700;font-family:inherit;color:var(--text)">
+          <option value="all">すべて</option>
+          <option value="1">やさしい</option>
+          <option value="2">ふつう</option>
+          <option value="3">むずかしい</option>
+        </select>
+      </div>
+    </div>
+    <div class="card">
+      <div class="section-label">データ</div>
+      <div class="setting-row">
+        <div><div class="setting-label">データのリセット</div><div class="setting-sub" style="color:var(--red)">全てのデータが消えます</div></div>
+        <button class="danger-btn" onclick="confirmReset()">リセット</button>
+      </div>
+      <div class="setting-row" style="border:none">
+        <div><div class="setting-label">バージョン</div></div>
+        <div style="color:var(--text-sub);font-size:13px">v1.0.0</div>
+      </div>
+    </div>
+    <div class="card" style="text-align:center">
+      <div style="font-size:11px;color:var(--text-sub)">サイエンスラボ — 理科探究ゲーム<br>小学5・6年生のみんなを応援！🔬</div>
+    </div>
+  </div>
+
+  <!-- NAV BAR -->
+  <nav class="nav-bar">
+    <button class="nav-btn active" id="nav-home" onclick="navTo('home')"><span class="nav-icon">🏠</span>ホーム</button>
+    <button class="nav-btn" id="nav-study" onclick="navTo('study')"><span class="nav-icon">📚</span>図鑑</button>
+    <button class="nav-btn" id="nav-mypage" onclick="navTo('mypage')"><span class="nav-icon">👤</span>マイページ</button>
+    <button class="nav-btn" id="nav-mission" onclick="navTo('mission')"><span class="nav-icon">🎯</span>ミッション</button>
+    <button class="nav-btn" id="nav-settings" onclick="navTo('settings')"><span class="nav-icon">⚙️</span>設定</button>
+  </nav>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<!-- MODAL -->
+<div class="modal-overlay" id="modal" onclick="closeModal()">
+  <div class="modal-box" onclick="event.stopPropagation()">
+    <div class="modal-title" id="modalTitle">確認</div>
+    <div id="modalBody" style="margin-bottom:16px;color:var(--text-sub);text-align:center;font-size:14px"></div>
+    <div id="modalBtns"></div>
+  </div>
+</div>
+
+<script>
+// ============================================================
+// DATA — QUESTIONS (50 sample questions, design supports 2500)
+// ============================================================
+const QUESTIONS = [
+  // 5年 — 植物
+  {id:"Q5-PL-0001",grade:5,unit:"植物",sub_unit:"発芽",difficulty:1,question:"種が発芽するときに必要な3つの条件は何ですか？",choices:["水・空気・適切な温度","水・光・肥料","空気・光・土","水・肥料・温度"],answer:0,explanation:"種の発芽には「水」「空気」「適切な温度」が必要です。発芽には光や肥料は必要ありません。",tags:["発芽","植物"]},
+  {id:"Q5-PL-0002",grade:5,unit:"植物",sub_unit:"発芽",difficulty:1,question:"発芽の実験で、でんぷんが変化するかを調べるときに使う液体は何ですか？",choices:["ヨウ素液","食塩水","石灰水","アンモニア水"],answer:0,explanation:"ヨウ素液はでんぷんに反応して青紫色になります。種の中のでんぷんが発芽に使われることを確かめる実験に使います。",tags:["ヨウ素液","でんぷん"]},
+  {id:"Q5-PL-0003",grade:5,unit:"植物",sub_unit:"成長",difficulty:2,question:"植物の成長に必要で、発芽には必要ないものはどれですか？",choices:["日光と肥料","水と空気","温度と水","空気と肥料"],answer:0,explanation:"植物が育って大きくなるためには「日光」と「肥料（養分）」が必要ですが、種が芽を出す（発芽する）だけなら日光も肥料も必要ありません。",tags:["成長","日光","肥料"]},
+  {id:"Q5-PL-0004",grade:5,unit:"植物",sub_unit:"花・実",difficulty:2,question:"おしべの花粉がめしべの先（柱頭）につくことを何といいますか？",choices:["受粉","受精","発芽","結実"],answer:0,explanation:"花粉がめしべの柱頭につくことを「受粉」といいます。受粉すると果実や種が作られます。",tags:["受粉","花のつくり"]},
+  {id:"Q5-PL-0005",grade:5,unit:"植物",sub_unit:"花・実",difficulty:3,question:"アサガオの花が自分の花粉で受粉することを何といいますか？",choices:["自家受粉","他家受粉","虫媒花","風媒花"],answer:0,explanation:"同じ花（または同じ株）の花粉で受粉することを「自家受粉」といいます。",tags:["受粉","自家受粉"]},
+  // 5年 — 天気
+  {id:"Q5-WE-0001",grade:5,unit:"天気",sub_unit:"雲と天気",difficulty:1,question:"天気を決めるときに空の何割以上雲があると「くもり」になりますか？",choices:["9割","5割","7割","3割"],answer:0,explanation:"空全体を10とした時、雲が9割以上を占めるときが「くもり」、2割以下が「晴れ」です。",tags:["雲","天気"]},
+  {id:"Q5-WE-0002",grade:5,unit:"天気",sub_unit:"天気の変化",difficulty:1,question:"日本の天気は主にどの方角から変化していきますか？",choices:["西から東","東から西","南から北","北から南"],answer:0,explanation:"日本では、空気（風）は主に西から東へ流れるため、天気も西から東へ変わっていきます。",tags:["天気の変化","西から東"]},
+  {id:"Q5-WE-0003",grade:5,unit:"天気",sub_unit:"台風",difficulty:2,question:"台風はどこで生まれて、どちらへ進みますか？",choices:["熱帯の海で生まれ、日本の方向（北や北西）へ進む","北の海で生まれ、南へ進む","砂漠で生まれ、東へ進む","南極で生まれ、北へ進む"],answer:0,explanation:"台風は熱帯（南の暖かい海）で生まれ、最初は北西へ、その後日本列島に向かって北や東に曲がりながら進みます。",tags:["台風"]},
+  {id:"Q5-WE-0004",grade:5,unit:"天気",sub_unit:"雨量・気温",difficulty:2,question:"雨量を測る器具の名前は何ですか？",choices:["雨量計","気圧計","温度計","湿度計"],answer:0,explanation:"一定時間に降った雨の量（雨量）はmmで表し、「雨量計」で測ります。",tags:["雨量計","気象観測"]},
+  // 5年 — もののとけ方
+  {id:"Q5-DS-0001",grade:5,unit:"もののとけ方",sub_unit:"溶解",difficulty:1,question:"水に砂糖を溶かした液体のように、何かが溶けている液体を何といいますか？",choices:["水溶液","混合物","懸濁液","乳化液"],answer:0,explanation:"物質が水に溶けた透明の液体を「水溶液」といいます。どこも同じ濃さ（均一）であることが特徴です。",tags:["水溶液","溶解"]},
+  {id:"Q5-DS-0002",grade:5,unit:"もののとけ方",sub_unit:"溶解",difficulty:1,question:"水に溶けた物質（溶質）が見えなくなっても、重さはどうなりますか？",choices:["変わらない","軽くなる","重くなる","半分になる"],answer:0,explanation:"物質が水に溶けても重さは変わりません（質量保存の法則）。見えなくなっても物質は水の中に存在しています。",tags:["質量保存","溶解"]},
+  {id:"Q5-DS-0003",grade:5,unit:"もののとけ方",sub_unit:"溶解度",difficulty:2,question:"食塩（塩化ナトリウム）を水に溶かすとき、水の温度を上げるとどうなりますか？",choices:["溶ける量はあまり変わらない","たくさん溶けるようになる","溶ける量が減る","すぐに固まる"],answer:0,explanation:"食塩は水温を上げてもほとんど溶ける量が変わりません。一方でミョウバンや砂糖は温度を上げるとよく溶けるようになります。",tags:["溶解度","食塩"]},
+  {id:"Q5-DS-0004",grade:5,unit:"もののとけ方",sub_unit:"再結晶",difficulty:2,question:"水溶液を冷やして溶けていた物質を固体として取り出す方法を何といいますか？",choices:["再結晶","蒸発","濾過","蒸留"],answer:0,explanation:"冷やすことで溶けきれなくなった物質が固体（結晶）として出てくることを「再結晶」といいます。",tags:["再結晶","溶解度"]},
+  // 5年 — 電流
+  {id:"Q5-EL-0001",grade:5,unit:"電流",sub_unit:"直列・並列",difficulty:1,question:"電池や電球を一本道でつないだ回路を何といいますか？",choices:["直列回路","並列回路","複合回路","単回路"],answer:0,explanation:"電球や電池を一本の輪のようにつないだ回路を「直列回路」といいます。",tags:["直列回路","電気"]},
+  {id:"Q5-EL-0002",grade:5,unit:"電流",sub_unit:"電磁石",difficulty:1,question:"コイルに電流を流すと磁石になります。これを何といいますか？",choices:["電磁石","永久磁石","棒磁石","馬蹄磁石"],answer:0,explanation:"コイル（導線を巻いたもの）に電流を流すと磁石のはたらきをします。これを「電磁石」といいます。電流を切ると磁石でなくなります。",tags:["電磁石","コイル"]},
+  {id:"Q5-EL-0003",grade:5,unit:"電流",sub_unit:"電磁石",difficulty:2,question:"電磁石を強くする方法はどれですか？（正しいものをすべて）",choices:["コイルの巻数を増やす・電流を大きくする","電流を小さくする・コイルを短くする","電池を外す・コイルを太くする","温度を上げる・磁石を近づける"],answer:0,explanation:"電磁石を強くするには「コイルの巻数を増やす」か「電流を大きくする（電池の数を増やす）」方法があります。",tags:["電磁石","強さ"]},
+  // 5年 — 人の体
+  {id:"Q5-HB-0001",grade:5,unit:"人の体",sub_unit:"心臓・血液",difficulty:1,question:"血液を全身に送るポンプのはたらきをする臓器はどれですか？",choices:["心臓","肺","胃","腎臓"],answer:0,explanation:"心臓は筋肉でできたポンプで、血液を全身に循環させています。",tags:["心臓","血液循環"]},
+  {id:"Q5-HB-0002",grade:5,unit:"人の体",sub_unit:"呼吸",difficulty:1,question:"呼吸で体内に取り入れる気体と、出す気体の組み合わせは？",choices:["酸素を取り入れ、二酸化炭素を出す","二酸化炭素を取り入れ、酸素を出す","窒素を取り入れ、酸素を出す","酸素を取り入れ、窒素を出す"],answer:0,explanation:"人は呼吸で「酸素」を取り入れ「二酸化炭素」を出します。植物の光合成とは逆です。",tags:["呼吸","酸素","二酸化炭素"]},
+  {id:"Q5-HB-0003",grade:5,unit:"人の体",sub_unit:"消化",difficulty:2,question:"食べ物を消化する液（消化液）を出す臓器として正しいのはどれですか？",choices:["胃・小腸・肝臓","心臓・肺・腎臓","骨・筋肉・皮膚","脳・せきずい・目"],answer:0,explanation:"消化液を出す臓器は「胃（胃液）」「小腸（腸液）」「肝臓（胆汁）」などです。消化液は食べ物を分解するはたらきをします。",tags:["消化","消化液","臓器"]},
+  // 6年 — 植物の成長と日光
+  {id:"Q6-PL-0001",grade:6,unit:"植物の成長",sub_unit:"光合成",difficulty:1,question:"植物が光のエネルギーを使って、水と二酸化炭素からでんぷんを作るはたらきを何といいますか？",choices:["光合成","呼吸","蒸散","発酵"],answer:0,explanation:"植物が光を使って水と二酸化炭素からでんぷん（養分）を作るはたらきを「光合成」といいます。このとき酸素も作られます。",tags:["光合成","植物"]},
+  {id:"Q6-PL-0002",grade:6,unit:"植物の成長",sub_unit:"光合成",difficulty:2,question:"光合成が行われる葉の細胞の中の緑色の粒を何といいますか？",choices:["葉緑体","細胞核","液胞","細胞膜"],answer:0,explanation:"葉緑体は光合成を行う場所で、葉が緑に見えるのも葉緑体の色素（クロロフィル）のためです。",tags:["葉緑体","光合成"]},
+  {id:"Q6-PL-0003",grade:6,unit:"植物の成長",sub_unit:"蒸散",difficulty:2,question:"植物が気孔から水分を水蒸気として放出するはたらきを何といいますか？",choices:["蒸散","光合成","呼吸","吸収"],answer:0,explanation:"植物の葉の表面にある「気孔」から水分が水蒸気として出ていくことを「蒸散」といいます。",tags:["蒸散","気孔"]},
+  // 6年 — 人の体
+  {id:"Q6-HB-0001",grade:6,unit:"人の体（6年）",sub_unit:"血液・循環",difficulty:1,question:"血液の中で酸素を運ぶ赤い色素（ヘモグロビン）を持つ細胞は？",choices:["赤血球","白血球","血小板","血しょう"],answer:0,explanation:"赤血球にはヘモグロビンという赤い色素があり、酸素を全身に運びます。",tags:["赤血球","血液","酸素"]},
+  {id:"Q6-HB-0002",grade:6,unit:"人の体（6年）",sub_unit:"呼吸・循環",difficulty:2,question:"血液が心臓→肺→心臓と流れる循環を何といいますか？",choices:["肺循環","体循環","門脈循環","リンパ循環"],answer:0,explanation:"心臓から出た血液が肺を通って戻ってくる経路を「肺循環」といいます。血液は肺でガス交換（酸素を受け取り二酸化炭素を放出）します。",tags:["肺循環","心臓","肺"]},
+  // 6年 — 水溶液の性質
+  {id:"Q6-SL-0001",grade:6,unit:"水溶液",sub_unit:"酸・アルカリ",difficulty:1,question:"リトマス紙を赤から青に変える水溶液の性質は何ですか？",choices:["アルカリ性","酸性","中性","塩性"],answer:0,explanation:"アルカリ性の水溶液は赤いリトマス紙を青く変えます。酸性は青いリトマス紙を赤くします。",tags:["リトマス紙","アルカリ性"]},
+  {id:"Q6-SL-0002",grade:6,unit:"水溶液",sub_unit:"酸・アルカリ",difficulty:1,question:"BTB液（ブロムチモールブルー液）が酸性のとき何色になりますか？",choices:["黄色","青色","緑色","赤色"],answer:0,explanation:"BTB液は酸性で「黄色」、中性で「緑色」、アルカリ性で「青色」になります。",tags:["BTB液","酸性","色"]},
+  {id:"Q6-SL-0003",grade:6,unit:"水溶液",sub_unit:"種類",difficulty:2,question:"石灰水に二酸化炭素を吹き込むとどうなりますか？",choices:["白く濁る","透明のまま","赤くなる","泡が出る"],answer:0,explanation:"石灰水（水酸化カルシウム水溶液）に二酸化炭素を通すと、炭酸カルシウムができて「白く濁ります」。これは二酸化炭素の検出に使います。",tags:["石灰水","二酸化炭素"]},
+  {id:"Q6-SL-0004",grade:6,unit:"水溶液",sub_unit:"酸・アルカリ",difficulty:2,question:"塩酸にアルミニウムを入れるとどうなりますか？",choices:["泡を出して溶ける","溶けない","色が変わる","固まる"],answer:0,explanation:"塩酸はアルミニウムや鉄などの金属を溶かします。このとき水素ガスの泡が発生します。",tags:["塩酸","金属","反応"]},
+  // 6年 — 電気の利用
+  {id:"Q6-EL-0001",grade:6,unit:"電気の利用",sub_unit:"発電",difficulty:1,question:"手回し発電機で発電するときに何エネルギーが電気エネルギーに変わりますか？",choices:["運動エネルギー","熱エネルギー","光エネルギー","化学エネルギー"],answer:0,explanation:"手回し発電機はハンドルを回す「運動エネルギー」を「電気エネルギー」に変換します。",tags:["発電","エネルギー変換"]},
+  {id:"Q6-EL-0002",grade:6,unit:"電気の利用",sub_unit:"電気の利用",difficulty:2,question:"電熱線が細いとき電気抵抗はどうなりますか？",choices:["大きくなる","小さくなる","変わらない","なくなる"],answer:0,explanation:"電熱線（導線）が細いほど電気が流れにくく、電気抵抗が「大きく」なります。逆に太いほど抵抗は小さくなります。",tags:["電気抵抗","電熱線"]},
+  // 6年 — 地球・宇宙
+  {id:"Q6-EA-0001",grade:6,unit:"地球・宇宙",sub_unit:"月",difficulty:1,question:"月が自ら光らずに輝いて見える理由は何ですか？",choices:["太陽の光を反射しているから","月の内部が燃えているから","地球の光が当たっているから","宇宙の星の光を集めているから"],answer:0,explanation:"月は自ら光を出さず、「太陽の光を反射」することで光って見えます。",tags:["月","太陽","反射"]},
+  {id:"Q6-EA-0002",grade:6,unit:"地球・宇宙",sub_unit:"月の満ち欠け",difficulty:2,question:"月が満月から次の満月になるまで何日かかりますか？",choices:["約29.5日","約24時間","約365日","約7日"],answer:0,explanation:"月の満ち欠けの周期（朔望月）は約29.5日です。一ヶ月の長さはこの月の周期が元になっています。",tags:["月の満ち欠け","周期"]},
+  {id:"Q6-EA-0003",grade:6,unit:"地球・宇宙",sub_unit:"星・太陽系",difficulty:2,question:"地球が太陽の周りを1年かけて回ることを何といいますか？",choices:["公転","自転","衛星","惑星"],answer:0,explanation:"地球が太陽の周りを1年かけて回ることを「公転」といいます。地球が自分の軸で24時間で一回転するのは「自転」です。",tags:["公転","自転","地球"]},
+  {id:"Q6-EA-0004",grade:6,unit:"地球・宇宙",sub_unit:"季節",difficulty:2,question:"日本で夏になると昼が長くなる理由はどれですか？",choices:["地球の自転軸が傾いているため、夏は太陽が高くのぼるから","夏は太陽に地球が近づくから","夏は月が小さくなるから","夏は雲が少ないから"],answer:0,explanation:"地球の自転軸は約23.4度傾いており、夏は北半球が太陽の方に傾くため、太陽が高い位置まで昇り昼が長くなります。",tags:["季節","昼の長さ","地軸"]},
+  // 6年 — 力のはたらき
+  {id:"Q6-FR-0001",grade:6,unit:"力のはたらき",sub_unit:"てこ",difficulty:1,question:"てこで「おもり×支点からの距離」が等しいとき、てこはどうなりますか？",choices:["つりあう","右に傾く","左に傾く","動き続ける"],answer:0,explanation:"てこは「力の大きさ×支点からの距離」（モーメント）が左右で等しいときに「つりあいます」。",tags:["てこ","つりあい"]},
+  {id:"Q6-FR-0002",grade:6,unit:"力のはたらき",sub_unit:"てこ",difficulty:2,question:"てこで支点から遠い位置に力をかけるとどうなりますか？",choices:["より小さな力で持ち上げられる","より大きな力が必要になる","力は変わらない","てこが壊れる"],answer:0,explanation:"支点から遠い位置（力点）に力をかけるほど、小さな力で重いものを持ち上げられます。これがてこを使う利点です。",tags:["てこ","力点","支点"]},
+  // 5年 — 流れる水の働き
+  {id:"Q5-RW-0001",grade:5,unit:"流れる水",sub_unit:"侵食・堆積",difficulty:1,question:"川の流れが速いと岸や川底を削ります。これを何といいますか？",choices:["侵食","堆積","運搬","蒸発"],answer:0,explanation:"川の水が地面や川底を削ることを「侵食（しんしょく）」といいます。流れが速いほど侵食が大きいです。",tags:["侵食","川"]},
+  {id:"Q5-RW-0002",grade:5,unit:"流れる水",sub_unit:"侵食・堆積",difficulty:1,question:"川が海や湖に流れ込む場所（河口付近）では、土砂はどうなりますか？",choices:["積もる（堆積する）","削られる（侵食される）","消えてなくなる","水に溶ける"],answer:0,explanation:"川の流れが遅くなる河口付近では、運ばれてきた土砂が「堆積（たいせき）」してたまります。三角州ができることもあります。",tags:["堆積","河口","三角州"]},
+  {id:"Q5-RW-0003",grade:5,unit:"流れる水",sub_unit:"川の変化",difficulty:2,question:"雨が多く降ったあと川はどうなりますか？",choices:["水かさが増え流れが速くなる","水かさが減り流れが遅くなる","川が凍る","川が干上がる"],answer:0,explanation:"大雨が降ると水の量（流量）が増え、川の流れが速くなります。これが洪水の原因になることがあります。",tags:["川の増水","洪水"]},
+  // 5年 — ふりこ
+  {id:"Q5-PN-0001",grade:5,unit:"ふりこ",sub_unit:"周期",difficulty:1,question:"ふりこが1往復する時間（周期）は何によって変わりますか？",choices:["ふりこの長さ","おもりの重さ","ふれ幅","糸の太さ"],answer:0,explanation:"ふりこの周期はふりこの「長さ」だけで変わります。おもりの重さやふれ幅（揺れる幅）を変えても周期は変わりません。",tags:["ふりこ","周期","長さ"]},
+  {id:"Q5-PN-0002",grade:5,unit:"ふりこ",sub_unit:"周期",difficulty:2,question:"ふりこを長くすると1往復する時間はどうなりますか？",choices:["長くなる","短くなる","変わらない","なくなる"],answer:0,explanation:"ふりこを長くするほど1往復する時間（周期）は長くなります。逆に短くすると周期も短くなります。",tags:["ふりこ","周期","長さ"]},
+  // 6年 — 生物とその環境
+  {id:"Q6-EC-0001",grade:6,unit:"生物と環境",sub_unit:"食物連鎖",difficulty:1,question:"生物が食べる・食べられるという関係でつながったものを何といいますか？",choices:["食物連鎖","共生","寄生","分解"],answer:0,explanation:"草→虫→カエル→ヘビ→鷹のように、食べる・食べられる関係でつながった連鎖を「食物連鎖」といいます。",tags:["食物連鎖","生態系"]},
+  {id:"Q6-EC-0002",grade:6,unit:"生物と環境",sub_unit:"食物連鎖",difficulty:2,question:"食物連鎖の最初（最も下の段階）にいるのはどんな生物ですか？",choices:["植物（生産者）","草食動物","肉食動物","分解者"],answer:0,explanation:"食物連鎖の始まりは光合成で自ら養分を作る「植物（生産者）」です。植物→草食動物→肉食動物の順につながります。",tags:["食物連鎖","生産者","植物"]},
+  {id:"Q6-EC-0003",grade:6,unit:"生物と環境",sub_unit:"微生物",difficulty:2,question:"枯れ葉や死んだ動物を分解して土に戻す生物をまとめて何といいますか？",choices:["分解者","生産者","消費者","寄生者"],answer:0,explanation:"細菌や菌類（カビやキノコなど）は有機物を分解して土に戻します。これらをまとめて「分解者」といいます。",tags:["分解者","微生物","菌類"]},
+  // 6年 — 土地のつくり
+  {id:"Q6-LA-0001",grade:6,unit:"土地のつくり",sub_unit:"地層",difficulty:1,question:"砂・泥・砂利などが積み重なってできた層を何といいますか？",choices:["地層","断層","マグマ","岩石"],answer:0,explanation:"川や海で運ばれた砂や泥などが積み重なって「地層」ができます。地層を見ると過去の環境がわかります。",tags:["地層","堆積"]},
+  {id:"Q6-LA-0002",grade:6,unit:"土地のつくり",sub_unit:"化石",difficulty:1,question:"地層の中に残された昔の生物の体の跡（骨・貝殻など）を何といいますか？",choices:["化石","岩石","鉱物","マグマ"],answer:0,explanation:"昔の生物の体やその跡が地層の中に残ったものを「化石」といいます。化石から当時の環境を知ることができます。",tags:["化石","地層"]},
+  {id:"Q6-LA-0003",grade:6,unit:"土地のつくり",sub_unit:"火山",difficulty:2,question:"火山から出たマグマが地上で冷え固まったものを何といいますか？",choices:["溶岩","地層","化石","堆積岩"],answer:0,explanation:"マグマが地表に出てきたものを「溶岩（ようがん）」といいます。溶岩が冷え固まると火成岩になります。",tags:["火山","溶岩","マグマ"]},
+  // 5年 — 台風と気象災害
+  {id:"Q5-TF-0001",grade:5,unit:"天気",sub_unit:"台風",difficulty:1,question:"台風の中心（目）付近の天気はどんな特徴がありますか？",choices:["風が弱く、晴れていることが多い","最も強い雨と風が吹いている","冷たい空気で雪が降る","霧が発生する"],answer:0,explanation:"台風の「目」は中心部で下降気流が生じ、雲が少なく風が弱い静けさがあります。その周囲に最も激しい雨と風の壁（眼壁）があります。",tags:["台風","台風の目"]},
+  // General / Extra
+  {id:"Q5-GE-0001",grade:5,unit:"植物",sub_unit:"花粉",difficulty:1,question:"風によって花粉が運ばれる花を何といいますか？",choices:["風媒花","虫媒花","水媒花","鳥媒花"],answer:0,explanation:"花粉が風で運ばれる花を「風媒花」（ふうばいか）といいます。スギやマツ、イネなどが風媒花です。",tags:["風媒花","花粉","受粉"]},
+  {id:"Q6-GE-0001",grade:6,unit:"電気の利用",sub_unit:"コンデンサ",difficulty:2,question:"電気をためることができる部品の名前は何ですか？",choices:["コンデンサ（キャパシタ）","モーター","抵抗","LED"],answer:0,explanation:"「コンデンサ」は電気をためることができる電子部品です。電気自動車の回生ブレーキなどにも使われています。",tags:["コンデンサ","電気"]},
+
+  // ── 5年 植物（追加）──
+  {id:"Q5-PL-0010",grade:5,unit:"植物",sub_unit:"発芽",difficulty:1,question:"インゲンマメの種を暗い場所に置いても、水と空気と適切な温度があれば発芽しますか？",choices:["する","しない","わからない","種類による"],answer:0,explanation:"発芽に光は必要ないので、暗い場所でも水・空気・温度の条件がそろえば発芽します。",tags:["発芽","光"]},
+  {id:"Q5-PL-0011",grade:5,unit:"植物",sub_unit:"発芽",difficulty:2,question:"発芽の実験で、でんぷんがなくなっていることを確かめると何が分かりますか？",choices:["発芽のエネルギーに使われたこと","でんぷんが水に溶けたこと","でんぷんが光合成で作られたこと","でんぷんが腐ったこと"],answer:0,explanation:"発芽のときにでんぷんが減っているのは、でんぷんが養分（エネルギー）として使われたためです。",tags:["でんぷん","発芽","エネルギー"]},
+  {id:"Q5-PL-0012",grade:5,unit:"植物",sub_unit:"花・実",difficulty:2,question:"アサガオのめしべの根元（子房）が成長して何になりますか？",choices:["果実（実）","花びら","葉","根"],answer:0,explanation:"受粉すると子房が成長して「果実」になり、中の胚珠が「種」になります。",tags:["子房","果実","受粉"]},
+  {id:"Q5-PL-0013",grade:5,unit:"植物",sub_unit:"成長",difficulty:1,question:"植物が育つときに根から吸い上げるものは何ですか？",choices:["水と肥料（養分）","空気と光","二酸化炭素と酸素","土と砂"],answer:0,explanation:"植物の根は土の中から「水」と「肥料（無機養分）」を吸収します。",tags:["根","水","肥料"]},
+
+  // ── 5年 天気（追加）──
+  {id:"Q5-WE-0010",grade:5,unit:"天気",sub_unit:"天気予報",difficulty:1,question:"テレビの天気予報で使うアメダス（AMeDAS）は何を観測していますか？",choices:["雨量・気温・風速など","地震","潮位","宇宙線"],answer:0,explanation:"アメダス（地域気象観測システム）は全国に約1300か所あり、雨量・気温・風速・日照時間などを自動観測しています。",tags:["アメダス","気象観測"]},
+  {id:"Q5-WE-0011",grade:5,unit:"天気",sub_unit:"雲と天気",difficulty:2,question:"積乱雲（入道雲）が出ると、どんな天気になりやすいですか？",choices:["雷雨・にわか雨","晴れ","霧","雪"],answer:0,explanation:"積乱雲（入道雲）は上空で強い上昇気流が起きているときにでき、雷雨や激しいにわか雨をもたらします。",tags:["積乱雲","天気","雷"]},
+  {id:"Q5-WE-0012",grade:5,unit:"天気",sub_unit:"雨量・気温",difficulty:1,question:"気温を測るとき、温度計は何cm以上地面から離して日陰に置きますか？",choices:["約120〜150cm","約10cm","約5m","地面に置く"],answer:0,explanation:"気温は地面の熱の影響を避けるため、地面から約1.2〜1.5mの高さに置いた温度計で測ります。直射日光も避けます。",tags:["気温","温度計","測定"]},
+
+  // ── 5年 もののとけ方（追加）──
+  {id:"Q5-DS-0010",grade:5,unit:"もののとけ方",sub_unit:"溶解度",difficulty:2,question:"ミョウバンが溶けた水溶液を冷やすと、ミョウバンはどうなりますか？",choices:["結晶として出てくる","すべて溶けたまま","色が変わる","水が固まる"],answer:0,explanation:"ミョウバンは温度が高いほどよく溶けます。冷やすと溶けきれなくなって結晶として出てきます。",tags:["ミョウバン","再結晶","溶解度"]},
+  {id:"Q5-DS-0011",grade:5,unit:"もののとけ方",sub_unit:"濾過",difficulty:1,question:"水に溶けない固体と水を分けるときに使う方法は何ですか？",choices:["ろ過","蒸発","冷却","加熱"],answer:0,explanation:"ろ紙を使って液体と溶けていない固体を分ける操作を「ろ過」といいます。ろ紙の穴より大きな粒は通れません。",tags:["ろ過","固体","分離"]},
+  {id:"Q5-DS-0012",grade:5,unit:"もののとけ方",sub_unit:"蒸発",difficulty:1,question:"食塩水を加熱して水を蒸発させると何が残りますか？",choices:["食塩","水","何も残らない","砂糖"],answer:0,explanation:"食塩水を加熱し水分を蒸発させると「食塩」が残ります。これは海水から塩を作る方法と同じです。",tags:["蒸発","食塩","分離"]},
+
+  // ── 5年 電流（追加）──
+  {id:"Q5-EL-0010",grade:5,unit:"電流",sub_unit:"直列・並列",difficulty:2,question:"並列回路で電球が1つ切れると他の電球はどうなりますか？",choices:["残りの電球は点き続ける","全部消える","明るくなる","点滅する"],answer:0,explanation:"並列回路では電流が複数の経路に分かれているため、1つの電球が切れても他の回路には電流が流れ、残りの電球は点き続けます。",tags:["並列回路","断線"]},
+  {id:"Q5-EL-0011",grade:5,unit:"電流",sub_unit:"電磁石",difficulty:1,question:"電磁石で方位磁針のN極が引き寄せられた端は何極ですか？",choices:["S極","N極","どちらでもない","両方"],answer:0,explanation:"方位磁針のN極が引き寄せられるのは電磁石の「S極」です。異なる極同士が引き合います。",tags:["電磁石","S極","N極","方位磁針"]},
+  {id:"Q5-EL-0012",grade:5,unit:"電流",sub_unit:"電磁石",difficulty:2,question:"電磁石の電流の向きを逆にするとどうなりますか？",choices:["N極とS極が逆になる","磁力が強くなる","磁力がなくなる","変化しない"],answer:0,explanation:"電流の向きを逆にすると電磁石のN極とS極が入れ替わります。これがモーターが回る原理の一つです。",tags:["電磁石","電流の向き","極"]},
+
+  // ── 5年 人の体（追加）──
+  {id:"Q5-HB-0010",grade:5,unit:"人の体",sub_unit:"骨・筋肉",difficulty:1,question:"腕を曲げるとき、縮む（ちぢむ）のは上腕のどちらの筋肉ですか？",choices:["内側（二頭筋）","外側（三頭筋）","両方同時","どちらでもない"],answer:0,explanation:"腕を曲げるとき、内側（上腕二頭筋）が縮み、外側（上腕三頭筋）が伸びます。筋肉は引っ張ることしかできません。",tags:["筋肉","骨","腕"]},
+  {id:"Q5-HB-0011",grade:5,unit:"人の体",sub_unit:"心臓・血液",difficulty:2,question:"心臓から出て全身を通って戻ってくる血液の流れを何といいますか？",choices:["体循環","肺循環","リンパ循環","門脈循環"],answer:0,explanation:"心臓→全身→心臓と流れる経路を「体循環」といいます。体の各部に酸素と栄養を届けます。",tags:["体循環","心臓","血液"]},
+
+  // ── 5年 流れる水（追加）──
+  {id:"Q5-RW-0010",grade:5,unit:"流れる水",sub_unit:"川の形",difficulty:2,question:"川の外側（カーブの外）と内側（カーブの内）では、流れの速さはどちらが速いですか？",choices:["外側","内側","同じ","交互に変わる"],answer:0,explanation:"川のカーブでは「外側」の流れが速く、侵食が強いため崖になりやすい。「内側」は流れが遅く堆積が起きやすいです。",tags:["川","侵食","堆積","カーブ"]},
+  {id:"Q5-RW-0011",grade:5,unit:"流れる水",sub_unit:"川の形",difficulty:1,question:"川が山から平地に出るところでできる扇型の地形を何といいますか？",choices:["扇状地","三角州","V字谷","河岸段丘"],answer:0,explanation:"山から出た川が平地に広がるとき、砂や石が扇形に堆積してできる地形を「扇状地」といいます。",tags:["扇状地","川","地形"]},
+
+  // ── 5年 ふりこ（追加）──
+  {id:"Q5-PN-0010",grade:5,unit:"ふりこ",sub_unit:"周期",difficulty:1,question:"ふりこのおもりを重くしても1往復する時間は変わりますか？",choices:["変わらない","長くなる","短くなる","重さに比例する"],answer:0,explanation:"ふりこの周期はおもりの重さには関係しません。長さだけで決まります（ガリレオの発見）。",tags:["ふりこ","重さ","周期"]},
+
+  // ── 6年 植物（追加）──
+  {id:"Q6-PL-0010",grade:6,unit:"植物の成長",sub_unit:"光合成",difficulty:2,question:"光合成で使う気体と作り出す気体の組み合わせはどれですか？",choices:["二酸化炭素を使い、酸素を作る","酸素を使い、二酸化炭素を作る","窒素を使い、酸素を作る","水蒸気を使い、酸素を作る"],answer:0,explanation:"光合成では「二酸化炭素」と水を使い、「酸素」とでんぷんを作ります。呼吸とは逆のはたらきです。",tags:["光合成","二酸化炭素","酸素"]},
+  {id:"Q6-PL-0011",grade:6,unit:"植物の成長",sub_unit:"光合成",difficulty:2,question:"葉のでんぷんを確認する実験手順として正しい順番はどれですか？",choices:["①熱湯で葉を柔らかくする ②エタノールで葉を脱色する ③ヨウ素液をかける","①ヨウ素液をかける ②水で洗う ③乾かす","①冷水につける ②ヨウ素液をかける ③乾燥させる","①エタノールに入れる ②熱湯にかける ③ヨウ素液をかける"],answer:0,explanation:"葉のでんぷん確認は①熱湯で柔らかく→②エタノールで脱色（葉緑素を抜く）→③ヨウ素液で染色の順です。",tags:["光合成","ヨウ素液","実験"]},
+  {id:"Q6-PL-0012",grade:6,unit:"植物の成長",sub_unit:"蒸散",difficulty:2,question:"葉の表と裏では、気孔はどちらに多いですか？",choices:["裏側","表側","両方同じ","茎にある"],answer:0,explanation:"多くの植物では葉の「裏側」に気孔が多くあります。水分の蒸散と気体の交換をここで行います。",tags:["気孔","蒸散","葉"]},
+
+  // ── 6年 水溶液（追加）──
+  {id:"Q6-SL-0010",grade:6,unit:"水溶液",sub_unit:"酸・アルカリ",difficulty:2,question:"酸性とアルカリ性を混ぜると何になりますか？",choices:["中性に近づく","より強い酸性になる","より強いアルカリ性になる","爆発する"],answer:0,explanation:"酸性とアルカリ性を混ぜると「中和」が起こり、中性に近づきます。塩酸と水酸化ナトリウム水溶液を混ぜると食塩と水ができます。",tags:["中和","酸性","アルカリ性"]},
+  {id:"Q6-SL-0011",grade:6,unit:"水溶液",sub_unit:"pH",difficulty:2,question:"PHが7より小さいとき水溶液の性質は何ですか？",choices:["酸性","アルカリ性","中性","無性"],answer:0,explanation:"pH7が中性、7より小さいと「酸性」、7より大きいと「アルカリ性」です。",tags:["pH","酸性","アルカリ性"]},
+  {id:"Q6-SL-0012",grade:6,unit:"水溶液",sub_unit:"種類",difficulty:1,question:"アンモニア水はどんな性質を持っていますか？",choices:["アルカリ性","酸性","中性","無性"],answer:0,explanation:"アンモニア水はアルカリ性の水溶液です。においが強く、青色リトマス紙に変化を起こしません（赤→青）。",tags:["アンモニア水","アルカリ性"]},
+
+  // ── 6年 地球・宇宙（追加）──
+  {id:"Q6-EA-0010",grade:6,unit:"地球・宇宙",sub_unit:"星",difficulty:1,question:"自ら光を放つ天体を何といいますか？",choices:["恒星","惑星","衛星","彗星"],answer:0,explanation:"太陽のように自ら光と熱を放つ天体を「恒星」といいます。地球は太陽の光を受けて輝く「惑星」です。",tags:["恒星","惑星","太陽"]},
+  {id:"Q6-EA-0011",grade:6,unit:"地球・宇宙",sub_unit:"太陽系",difficulty:2,question:"太陽系で最も大きな惑星はどれですか？",choices:["木星","土星","天王星","地球"],answer:0,explanation:"太陽系最大の惑星は「木星」で、地球の約11倍の直径を持ちます。",tags:["木星","太陽系","惑星"]},
+  {id:"Q6-EA-0012",grade:6,unit:"地球・宇宙",sub_unit:"月",difficulty:1,question:"月食はどんな現象ですか？",choices:["地球の影に月が入る","月が太陽と地球の間に入る","月が太陽を隠す","地球が月を隠す"],answer:0,explanation:"「月食」は太陽・地球・月が一直線になり、地球の影に月が入って月が暗くなる現象です。",tags:["月食","月","地球","太陽"]},
+
+  // ── 6年 力のはたらき（追加）──
+  {id:"Q6-FR-0010",grade:6,unit:"力のはたらき",sub_unit:"てこ",difficulty:2,question:"はさみはてこの原理を利用しています。支点・力点・作用点の順番は？",choices:["支点が中心・力点が手・作用点が刃先","力点が中心・支点が手・作用点が刃先","作用点が中心・力点が手・支点が刃先","全部同じ場所"],answer:0,explanation:"はさみは「支点（ネジの部分）」が中心、「力点（手で握る部分）」に力を加え、「作用点（刃先）」で物を切ります。",tags:["てこ","はさみ","支点","力点","作用点"]},
+  {id:"Q6-FR-0011",grade:6,unit:"力のはたらき",sub_unit:"てこ",difficulty:1,question:"釘抜きはてこの原理でどこが支点になりますか？",choices:["釘抜きの先端が地面に接する部分","釘を掴む部分","手で握る部分","どこでもない"],answer:0,explanation:"釘抜きは先端（くわえる部分の根元）が地面に当たる部分が支点になります。支点に近い場所で釘を掴み、遠い場所の握り手に力をかけます。",tags:["釘抜き","てこ","支点"]},
+
+  // ── 6年 生物と環境（追加）──
+  {id:"Q6-EC-0010",grade:6,unit:"生物と環境",sub_unit:"物質循環",difficulty:2,question:"生物の体をつくる炭素は、自然の中でどのように循環しますか？",choices:["光合成→呼吸・分解→大気→光合成…","大気→雨→川→海→大気…","土→根→葉→空気…","太陽→植物→動物→人間…"],answer:0,explanation:"炭素は植物が光合成でCO₂を取り込み→動物が植物を食べ→呼吸や分解でCO₂として大気に戻る「炭素循環」をしています。",tags:["炭素循環","光合成","呼吸","分解"]},
+  {id:"Q6-EC-0011",grade:6,unit:"生物と環境",sub_unit:"環境問題",difficulty:2,question:"温室効果ガスが増えると地球はどうなると考えられていますか？",choices:["温暖化が進む","寒冷化が進む","変化しない","砂漠化が止まる"],answer:0,explanation:"CO₂などの温室効果ガスが増えると、地球の熱が逃げにくくなり「温暖化」が進むと考えられています。",tags:["温室効果ガス","地球温暖化","CO₂"]},
+
+  // ── 6年 土地のつくり（追加）──
+  {id:"Q6-LA-0010",grade:6,unit:"土地のつくり",sub_unit:"地震",difficulty:1,question:"地震の揺れが始まった場所（震源のすぐ上の地表）を何といいますか？",choices:["震央","震源","震度","マグニチュード"],answer:0,explanation:"震源の真上の地表の点を「震央」といいます。震源は地下で地震が起きた場所です。",tags:["地震","震央","震源"]},
+  {id:"Q6-LA-0011",grade:6,unit:"土地のつくり",sub_unit:"地震",difficulty:2,question:"地震の大きさを表す「マグニチュード」とはどんな指標ですか？",choices:["地震が放出したエネルギーの大きさ","ある地点での揺れの強さ","地震の速さ","震源の深さ"],answer:0,explanation:"「マグニチュード」は地震が放出したエネルギーの大きさを示します。「震度」はある観測地点での揺れの強さです。",tags:["マグニチュード","震度","地震"]},
+
+  // ── 6年 人の体（追加）──
+  {id:"Q6-HB-0010",grade:6,unit:"人の体（6年）",sub_unit:"消化と吸収",difficulty:2,question:"栄養分が最もよく吸収される臓器はどれですか？",choices:["小腸","大腸","胃","食道"],answer:0,explanation:"小腸の内壁には「柔毛（じゅうもう）」という無数の突起があり、表面積を大きくして栄養分を効率よく吸収します。",tags:["小腸","柔毛","吸収"]},
+  {id:"Q6-HB-0011",grade:6,unit:"人の体（6年）",sub_unit:"消化と吸収",difficulty:1,question:"だ液に含まれ、でんぷんを分解する消化酵素は何ですか？",choices:["アミラーゼ","ペプシン","リパーゼ","トリプシン"],answer:0,explanation:"だ液に含まれる「アミラーゼ」はでんぷんを麦芽糖に分解します。噛んでいると甘くなるのはこのためです。",tags:["アミラーゼ","だ液","消化酵素","でんぷん"]},
+  {id:"Q6-HB-0012",grade:6,unit:"人の体（6年）",sub_unit:"呼吸",difficulty:2,question:"呼吸で酸素と二酸化炭素の交換をする器官はどれですか？",choices:["肺","心臓","腎臓","肝臓"],answer:0,explanation:"「肺」の肺胞（はいほう）で血液中に酸素が入り、二酸化炭素が排出されます。",tags:["肺","肺胞","ガス交換","呼吸"]},
+
+  // ── 6年 電気（追加）──
+  {id:"Q6-EL-0010",grade:6,unit:"電気の利用",sub_unit:"発電",difficulty:1,question:"太陽光パネルは何エネルギーを電気エネルギーに変えますか？",choices:["光エネルギー","熱エネルギー","運動エネルギー","化学エネルギー"],answer:0,explanation:"太陽光パネル（太陽電池）は「光エネルギー」を直接「電気エネルギー」に変換します。",tags:["太陽光","発電","エネルギー変換"]},
+  {id:"Q6-EL-0011",grade:6,unit:"電気の利用",sub_unit:"電気の利用",difficulty:2,question:"電球よりもLEDの方が優れている点はどれですか？",choices:["同じ明るさで消費電力が少ない","値段が安い","修理しやすい","色が一種類だけ"],answer:0,explanation:"LEDは電球に比べて同じ明るさを出すのに必要な電力（消費電力）が非常に少なく、長持ちします。",tags:["LED","消費電力","電気の利用"]},
+];
+
+// ============================================================
+// UNITS
+// ============================================================
+const UNITS = {
+  5: [
+    {id:"plant",name:"植物",emoji:"🌱",color:"#2DBF7A",filter:q=>q.unit==="植物",memo:"種が芽を出すには水・空気・温度が必要。成長には日光・肥料も大切。おしべの花粉がめしべにつくことを受粉という。",keywords:["発芽","受粉","光合成","蒸散"]},
+    {id:"weather",name:"天気",emoji:"🌤",color:"#3B6FE8",filter:q=>q.unit==="天気",memo:"日本の天気は西から東へ変化する。台風は熱帯の海で生まれ、大雨・強風をもたらす。雲量9割以上がくもり。",keywords:["天気予報","台風","雨量計","西から東"]},
+    {id:"dissolve",name:"もののとけ方",emoji:"🧪",color:"#9B59B6",filter:q=>q.unit==="もののとけ方",memo:"水溶液は透明で均一。溶かしても重さは変わらない（質量保存）。食塩は温度が上がってもあまり溶解度が変わらない。",keywords:["水溶液","溶解度","再結晶","質量保存"]},
+    {id:"electric",name:"電流",emoji:"⚡",color:"#FFB800",filter:q=>q.unit==="電流",memo:"直列回路・並列回路の違いを理解しよう。電磁石はコイルの巻数や電流の大きさで強さが変わる。",keywords:["直列","並列","電磁石","コイル"]},
+    {id:"human",name:"人の体",emoji:"🫀",color:"#F04E4E",filter:q=>q.unit==="人の体",memo:"心臓は血液を全身に送るポンプ。呼吸で酸素を取り入れ二酸化炭素を出す。消化液が食べ物を分解する。",keywords:["心臓","血液","呼吸","消化"]},
+    {id:"water",name:"流れる水",emoji:"🌊",color:"#00BCD4",filter:q=>q.unit==="流れる水",memo:"流れが速い→侵食が大きい。河口→堆積。大雨で水かさが増え流れが速くなる。",keywords:["侵食","堆積","三角州","洪水"]},
+    {id:"pendulum",name:"ふりこ",emoji:"🕰",color:"#FF6B35",filter:q=>q.unit==="ふりこ",memo:"ふりこの周期は長さだけで決まる。重さもふれ幅も関係ない。長くなるほど周期が長くなる。",keywords:["周期","長さ","振り子"]},
+  ],
+  6: [
+    {id:"plant6",name:"植物の成長",emoji:"🌿",color:"#2DBF7A",filter:q=>q.unit==="植物の成長",memo:"葉緑体で光合成。光合成：水+CO₂→でんぷん+酸素。気孔から水分を蒸散する。",keywords:["光合成","葉緑体","蒸散","気孔"]},
+    {id:"human6",name:"人の体",emoji:"🩸",color:"#F04E4E",filter:q=>q.unit==="人の体（6年）",memo:"赤血球がヘモグロビンで酸素を運ぶ。肺循環（心臓→肺→心臓）と体循環。",keywords:["赤血球","ヘモグロビン","肺循環","体循環"]},
+    {id:"solution",name:"水溶液",emoji:"⚗",color:"#9B59B6",filter:q=>q.unit==="水溶液",memo:"リトマス紙：アルカリ性→赤→青。BTB液：酸性→黄、中性→緑、アルカリ性→青。石灰水+CO₂→白濁。",keywords:["リトマス紙","BTB液","酸性","アルカリ性"]},
+    {id:"electric6",name:"電気の利用",emoji:"💡",color:"#FFB800",filter:q=>q.unit==="電気の利用",memo:"手回し発電機：運動→電気。電熱線が細い→抵抗が大きい。コンデンサは電気をためる。",keywords:["発電","エネルギー変換","電熱線","コンデンサ"]},
+    {id:"earth",name:"地球・宇宙",emoji:"🌏",color:"#3B6FE8",filter:q=>q.unit==="地球・宇宙",memo:"月は太陽の光を反射して光る。月の満ち欠け周期≒29.5日。地球の公転（1年）・自転（24時間）。",keywords:["月","太陽","公転","自転"]},
+    {id:"force",name:"力のはたらき",emoji:"⚖",color:"#FF6B35",filter:q=>q.unit==="力のはたらき",memo:"てこのつりあい：力×距離（左右が等しい）。支点から遠い位置に力をかけると小さな力で持ち上げられる。",keywords:["てこ","力点","支点","つりあい"]},
+    {id:"ecology",name:"生物と環境",emoji:"🌍",color:"#00BCD4",filter:q=>q.unit==="生物と環境",memo:"食物連鎖：植物（生産者）→草食動物→肉食動物。分解者（細菌・菌類）が有機物を分解。",keywords:["食物連鎖","生産者","分解者","生態系"]},
+    {id:"land",name:"土地のつくり",emoji:"🪨",color:"#795548",filter:q=>q.unit==="土地のつくり",memo:"地層は砂・泥が積もってできる。化石は昔の生物の跡。火山→マグマ→溶岩→火成岩。",keywords:["地層","化石","火山","溶岩"]},
+  ]
+};
+
+const BOOKS = [
+  {id:"b1",title:"植物大百科",color:"#2DBF7A",grade:5,reqRP:0},
+  {id:"b2",title:"天気のひみつ",color:"#3B6FE8",grade:5,reqRP:50},
+  {id:"b3",title:"電気の冒険",color:"#FFB800",grade:5,reqRP:100},
+  {id:"b4",title:"人体図鑑",color:"#F04E4E",grade:5,reqRP:150},
+  {id:"b5",title:"水のふしぎ",color:"#00BCD4",grade:5,reqRP:200},
+  {id:"b6",title:"ふりこ理論",color:"#FF6B35",grade:5,reqRP:250},
+  {id:"b7",title:"光合成の謎",color:"#2DBF7A",grade:6,reqRP:100},
+  {id:"b8",title:"水溶液研究",color:"#9B59B6",grade:6,reqRP:200},
+  {id:"b9",title:"宇宙探索",color:"#1A2F7A",grade:6,reqRP:300},
+  {id:"b10",title:"生態系の謎",color:"#00BCD4",grade:6,reqRP:350},
+  {id:"b11",title:"力学入門",color:"#FF6B35",grade:6,reqRP:400},
+  {id:"b12",title:"大地の記録",color:"#795548",grade:6,reqRP:450},
+];
+
+const BADGES = [
+  {id:"first",name:"はじめて",emoji:"🌟",desc:"初クイズ達成"},
+  {id:"ten",name:"10問突破",emoji:"🔟",desc:"10問正解"},
+  {id:"hundred",name:"100問達成",emoji:"💯",desc:"100問正解"},
+  {id:"perfect",name:"パーフェクト",emoji:"⭐",desc:"10問全問正解"},
+  {id:"streak3",name:"3日連続",emoji:"🔥",desc:"3日連続学習"},
+  {id:"streak7",name:"1週間",emoji:"📅",desc:"7日連続学習"},
+  {id:"books3",name:"本棚スタート",emoji:"📚",desc:"本を3冊解放"},
+  {id:"books10",name:"コレクター",emoji:"🏆",desc:"本を10冊以上解放"},
+  {id:"master5",name:"5年生の達人",emoji:"🎓",desc:"5年生正答率80%以上"},
+  {id:"master6",name:"6年生の達人",emoji:"🎓",desc:"6年生正答率80%以上"},
+  {id:"speed",name:"スピードスター",emoji:"⚡",desc:"5秒以内に正解"},
+  {id:"all_units",name:"探究者",emoji:"🔬",desc:"すべての単元を1回以上学習"},
+];
+
+const RANKS = [
+  {name:"見習い研究員",minRP:0},
+  {name:"ジュニア研究員",minRP:100},
+  {name:"研究員",minRP:300},
+  {name:"上級研究員",minRP:600},
+  {name:"主任研究員",minRP:1000},
+  {name:"博士候補",minRP:1500},
+  {name:"博士",minRP:2500},
+  {name:"首席博士",minRP:4000},
+];
+
+// ============================================================
+// STATE
+// ============================================================
+let userData = {
+  rank:"見習い研究員",rp:0,accuracy:0,
+  total_correct:0,total_wrong:0,
+  history:[],wrong_questions:[],badges:[],
+  titles:[],study_log:{},
+  settings:{grade:0,sound:true,anim:true,diff:"all"},
+  missions:{date:"",tasks:[]},
+  streak:0,last_study_date:"",
+};
+
+let quizState = {
+  questions:[],current:0,correct:0,wrong:0,
+  startTime:0,results:[],mode:"quiz",unitFilter:null
+};
+
+let testState = {
+  questions:[],current:0,correct:0,timer:null,timeLeft:60,
+  startTime:0
+};
+
+let currentStudyGrade = 5;
+let currentZukanUnit = null;
+
+// ============================================================
+// STORAGE
+// ============================================================
+function saveData(){try{localStorage.setItem('sciLab_v1',JSON.stringify(userData));}catch(e){}}
+function loadData(){
+  try{
+    const raw=localStorage.getItem('sciLab_v1');
+    if(raw){
+      const d=JSON.parse(raw);
+      userData=Object.assign(userData,d);
+    }
+  }catch(e){}
+}
+
+// ============================================================
+// RANK HELPER
+// ============================================================
+function getRankName(rp){
+  let r=RANKS[0];
+  for(const rank of RANKS){if(rp>=rank.minRP)r=rank;}
+  return r.name;
+}
+
+// ============================================================
+// NAVIGATION
+// ============================================================
+function goHome(){
+  document.getElementById('titleScreen').classList.remove('active');
+  document.getElementById('mainScreen').classList.add('active');
+  loadData();
+  updateDailyStreak();
+  generateMissions();
+  showView('homeView');
+  updateHomeUI();
+}
+
+const VIEW_NAV_MAP = {
+  homeView:'home',studyView:'study',zukanView:'study',
+  bookshelfView:'home',quizView:null,testView:null,
+  resultView:null,analysisView:'home',mypageView:'mypage',
+  missionView:'mission',settingsView:'settings'
+};
+
+function showView(viewId){
+  const views=['homeView','studyView','zukanView','bookshelfView','quizView',
+               'testView','resultView','analysisView','mypageView','missionView','settingsView'];
+  views.forEach(v=>{
+    const el=document.getElementById(v);
+    if(el) el.style.display='none';
+  });
+  const el=document.getElementById(viewId);
+  if(el){
+    el.style.display='flex';
+    el.style.flexDirection='column';
+    el.scrollTop=0;
+  }
+  const navKey=VIEW_NAV_MAP[viewId];
+  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+  if(navKey){
+    const nb=document.getElementById('nav-'+navKey);
+    if(nb)nb.classList.add('active');
+  }
+  // Run view-specific setup
+  if(viewId==='studyView')renderStudyView();
+  if(viewId==='bookshelfView')renderBookshelf();
+  if(viewId==='analysisView')renderAnalysis();
+  if(viewId==='mypageView')renderMyPage();
+  if(viewId==='missionView')renderMissions();
+  if(viewId==='settingsView')renderSettings();
+}
+
+function navTo(key){
+  const map={home:'homeView',study:'studyView',mypage:'mypageView',
+             mission:'missionView',settings:'settingsView'};
+  if(map[key]){
+    if(key==='home')updateHomeUI();
+    showView(map[key]);
+  }
+}
+
+// ============================================================
+// HOME UI
+// ============================================================
+function updateHomeUI(){
+  userData.rank=getRankName(userData.rp);
+  document.getElementById('homeRankText').textContent='🏆 '+userData.rank;
+  document.getElementById('homeRP').textContent=userData.rp;
+  const total=userData.total_correct+userData.total_wrong;
+  document.getElementById('homeAcc').textContent=total>0?Math.round(userData.total_correct/total*100)+'%':'--';
+  document.getElementById('homeStreak').textContent=userData.streak;
+
+  // Rank progress bar
+  const rp=userData.rp;
+  let curRank=RANKS[0],nextRank=null;
+  for(let i=0;i<RANKS.length;i++){if(rp>=RANKS[i].minRP){curRank=RANKS[i];nextRank=RANKS[i+1]||null;}}
+  if(nextRank){
+    const pct=Math.round((rp-curRank.minRP)/(nextRank.minRP-curRank.minRP)*100);
+    document.getElementById('homeRankBar').style.width=pct+'%';
+    document.getElementById('homeNextRankRP').textContent=`あと ${nextRank.minRP-rp} RP → ${nextRank.name}`;
+  } else {
+    document.getElementById('homeRankBar').style.width='100%';
+    document.getElementById('homeNextRankRP').textContent='最高ランク達成！';
+  }
+
+  // Wrong questions count
+  const wc=userData.wrong_questions.length;
+  document.getElementById('wrongCount').textContent=`まちがい: ${wc}問`;
+
+  // bookshelf progress
+  const unlocked=BOOKS.filter(b=>userData.rp>=b.reqRP).length;
+  document.getElementById('bookshelfProgress').textContent=unlocked+'冊解放';
+
+  // mission progress
+  const missions=userData.missions.tasks||[];
+  const done=missions.filter(m=>m.done).length;
+  document.getElementById('missionProgress').textContent=`${done}/${missions.length} 完了`;
+
+  // recommendation
+  renderRecommendation();
+  saveData();
+}
+
+function renderRecommendation(){
+  const units=getAllUnitsFlat();
+  let rec=null;
+  // Find unit with lowest accuracy
+  let lowest=999;
+  for(const u of units){
+    const log=userData.study_log[u.id];
+    if(log&&log.total>0){
+      const acc=log.correct/log.total;
+      if(acc<lowest){lowest=acc;rec=u;}
+    }
+  }
+  if(rec){
+    document.getElementById('recTitle').textContent=`「${rec.name}」を復習しよう！`;
+    document.getElementById('recSub').textContent=`正答率 ${Math.round(lowest*100)}% — 苦手を克服！`;
+  } else {
+    document.getElementById('recTitle').textContent='まずはクイズに挑戦しよう！';
+    document.getElementById('recSub').textContent='学習データが集まると分析が始まります';
+  }
+}
+
+// ============================================================
+// STUDY VIEW
+// ============================================================
+function setStudyGrade(g){
+  currentStudyGrade=g;
+  document.getElementById('gradeBtn5').classList.toggle('selected',g===5);
+  document.getElementById('gradeBtn6').classList.toggle('selected',g===6);
+  renderStudyView();
+}
+
+function renderStudyView(){
+  const units=UNITS[currentStudyGrade]||[];
+  const grid=document.getElementById('unitGrid');
+  grid.innerHTML='';
+  units.forEach(u=>{
+    const qs=QUESTIONS.filter(u.filter);
+    const log=userData.study_log[u.id]||{correct:0,total:0};
+    const pct=log.total>0?Math.round(log.correct/log.total*100):0;
+    const card=document.createElement('div');
+    card.className='unit-card';
+    card.innerHTML=`
+      <span class="unit-emoji">${u.emoji}</span>
+      <div class="unit-name">${u.name}</div>
+      <div class="unit-progress"><div class="unit-progress-fill" style="width:${pct}%;background:${u.color}"></div></div>
+      <div class="unit-count">正答率 ${pct}% · ${qs.length}問</div>
+    `;
+    card.onclick=()=>openZukan(u);
+    grid.appendChild(card);
+  });
+}
+
+function openZukan(unit){
+  currentZukanUnit=unit;
+  document.getElementById('zukanIcon').textContent=unit.emoji;
+  document.getElementById('zukanTitle').textContent=unit.name;
+
+  const qs=QUESTIONS.filter(unit.filter);
+  const log=userData.study_log[unit.id]||{correct:0,total:0};
+
+  let html=`
+    <div class="zukan-page">
+      <div class="zukan-page-header">
+        <div style="display:flex;align-items:center;gap:12px">
+          <span style="font-size:40px">${unit.emoji}</span>
+          <div>
+            <div class="zukan-title">${unit.name}</div>
+            <div class="zukan-grade">${currentStudyGrade}年生 · ${qs.length}問収録</div>
+          </div>
+        </div>
+      </div>
+      <div class="zukan-illust">${unit.emoji}</div>
+      <div class="zukan-body">
+        <div class="zukan-memo">
+          <div class="zukan-memo-title">📓 博士メモ</div>
+          ${unit.memo}
+        </div>
+        <div class="zukan-keywords">${(unit.keywords||[]).map(k=>`<span class="keyword-tag">${k}</span>`).join('')}</div>
+        <div style="margin-top:16px">
+          <div class="section-label">学習記録</div>
+          <div style="display:flex;gap:16px">
+            <div style="flex:1;text-align:center">
+              <div style="font-size:24px;font-weight:900;color:var(--green)">${log.correct}</div>
+              <div style="font-size:11px;color:var(--text-sub)">正解</div>
+            </div>
+            <div style="flex:1;text-align:center">
+              <div style="font-size:24px;font-weight:900;color:var(--red)">${log.total-log.correct}</div>
+              <div style="font-size:11px;color:var(--text-sub)">不正解</div>
+            </div>
+            <div style="flex:1;text-align:center">
+              <div style="font-size:24px;font-weight:900;color:var(--blue)">${log.total>0?Math.round(log.correct/log.total*100)+'%':'--'}</div>
+              <div style="font-size:11px;color:var(--text-sub)">正答率</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+  // Show sub-questions
+  if(qs.length>0){
+    html+=`<div class="section-label">この単元の問題 (${qs.length}問)</div>`;
+    qs.slice(0,5).forEach((q,i)=>{
+      html+=`<div class="card card-sm" style="cursor:pointer" onclick="startSingleQuiz('${q.id}')">
+        <div style="display:flex;align-items:center;gap:10px">
+          <span style="font-size:20px">${['🟡','🟠','🔴'][q.difficulty-1]||'🟡'}</span>
+          <div style="flex:1;font-size:13px;font-weight:600">${q.question.length>40?q.question.slice(0,40)+'...':q.question}</div>
+          <span style="color:var(--blue);font-size:18px">›</span>
+        </div>
+      </div>`;
+    });
+  }
+
+  document.getElementById('zukanContent').innerHTML=html;
+  showView('zukanView');
+}
+
+function startUnitQuiz(){
+  if(!currentZukanUnit)return;
+  updateMissionProgress('zukan',1);
+  startQuiz('unit');
+}
+
+// ============================================================
+// QUIZ SYSTEM
+// ============================================================
+function getFilteredQuestions(mode,unitId){
+  let qs=[...QUESTIONS];
+  const g=userData.settings.grade;
+  if(g>0)qs=qs.filter(q=>q.grade===g);
+  const d=userData.settings.diff;
+  if(d!=='all')qs=qs.filter(q=>q.difficulty===parseInt(d));
+  if(mode==='unit'&&currentZukanUnit)qs=QUESTIONS.filter(currentZukanUnit.filter);
+  if(mode==='wrong'||mode==='wrong_review'){
+    let wqs=QUESTIONS.filter(q=>userData.wrong_questions.includes(q.id));
+    if(wqs.length===0)wqs=[...QUESTIONS];
+    return shuffle(wqs).slice(0,10);
+  }
+  if(mode==='recommend'){
+    // Pick questions from weak units
+    const units=getAllUnitsFlat();
+    let weakUnit=null;let lowest=999;
+    for(const u of units){
+      const log=userData.study_log[u.id];
+      if(log&&log.total>0){const acc=log.correct/log.total;if(acc<lowest){lowest=acc;weakUnit=u;}}
+    }
+    if(weakUnit)qs=QUESTIONS.filter(weakUnit.filter);
+  }
+  if(qs.length===0)qs=[...QUESTIONS];
+  return shuffle(qs).slice(0,10);
+}
+
+function shuffle(arr){return arr.sort(()=>Math.random()-0.5);}
+
+function startQuiz(mode){
+  const qs=getFilteredQuestions(mode);
+  quizState={questions:qs,current:0,correct:0,wrong:0,
+             startTime:Date.now(),results:[],mode:mode,unitFilter:currentZukanUnit};
+  showView('quizView');
+  renderQuizQuestion();
+}
+
+function startSingleQuiz(qid){
+  const q=QUESTIONS.find(x=>x.id===qid);
+  if(!q)return;
+  quizState={questions:[q],current:0,correct:0,wrong:0,
+             startTime:Date.now(),results:[],mode:'single'};
+  showView('quizView');
+  renderQuizQuestion();
+}
+
+// 選択肢をシャッフルして {shuffled, correctIdx} を返す
+function shuffleChoices(q){
+  const indexed=q.choices.map((text,i)=>({text,orig:i}));
+  for(let i=indexed.length-1;i>0;i--){
+    const j=Math.floor(Math.random()*(i+1));
+    [indexed[i],indexed[j]]=[indexed[j],indexed[i]];
+  }
+  const correctIdx=indexed.findIndex(c=>c.orig===q.answer);
+  return {shuffled:indexed.map(c=>c.text), correctIdx};
+}
+
+function renderQuizQuestion(){
+  const q=quizState.questions[quizState.current];
+  const total=quizState.questions.length;
+  const num=quizState.current+1;
+
+  document.getElementById('quizUnitTag').textContent=q.unit;
+  document.getElementById('quizNum').textContent=`${num} / ${total}`;
+  document.getElementById('quizProgressFill').style.width=(num/total*100)+'%';
+  document.getElementById('quizQuestion').textContent=q.question;
+  const diffStars=['⭐','⭐⭐','⭐⭐⭐'];
+  document.getElementById('quizDiff').textContent=diffStars[(q.difficulty||1)-1]||'⭐';
+  document.getElementById('quizGrade').textContent=q.grade+'年生';
+
+  const {shuffled, correctIdx}=shuffleChoices(q);
+  quizState.currentCorrectIdx=correctIdx; // シャッフル後の正解インデックスを保存
+
+  const labels=['A','B','C','D'];
+  const list=document.getElementById('choiceList');
+  list.innerHTML='';
+  shuffled.forEach((c,i)=>{
+    const btn=document.createElement('button');
+    btn.className='choice-btn';
+    btn.innerHTML=`<span class="choice-label">${labels[i]}</span>${c}`;
+    btn.onclick=()=>answerQuiz(i,btn);
+    list.appendChild(btn);
+  });
+
+  document.getElementById('quizExplain').classList.remove('show');
+  document.getElementById('quizNextBtn').classList.remove('show');
+}
+
+function answerQuiz(idx,btn){
+  const q=quizState.questions[quizState.current];
+  const correctIdx=quizState.currentCorrectIdx; // シャッフル後の正解位置
+  const btns=document.querySelectorAll('#choiceList .choice-btn');
+  btns.forEach(b=>b.disabled=true);
+
+  const isCorrect=idx===correctIdx;
+  btn.classList.add(isCorrect?'correct':'wrong');
+  btns[correctIdx].classList.add('correct');
+
+  if(isCorrect){
+    quizState.correct++;
+    playSound('correct');
+    showRPBurst('+5 RP');
+    userData.rp+=5;
+    userData.total_correct++;
+    updateMissionProgress('quiz_correct',1);
+    // Wrong review tracking
+    if(userData.wrong_questions.includes(q.id)){
+      updateMissionProgress('wrong_review',1);
+      // Remove from wrong list after correct answer
+      userData.wrong_questions=userData.wrong_questions.filter(id=>id!==q.id);
+    }
+    // Rank up check
+    const prevRank=userData.rank;
+    userData.rank=getRankName(userData.rp);
+    if(userData.rank!==prevRank) showToast('🎉 ランクアップ！ '+userData.rank);
+    // Check badges
+    if(userData.total_correct===1)awardBadge('first');
+    if(userData.total_correct===10)awardBadge('ten');
+    if(userData.total_correct===100)awardBadge('hundred');
+  } else {
+    quizState.wrong++;
+    playSound('wrong');
+    userData.total_wrong++;
+    if(!userData.wrong_questions.includes(q.id))userData.wrong_questions.push(q.id);
+  }
+
+  quizState.results.push({q,correct:isCorrect,chosen:idx});
+  updateUnitLog(q,isCorrect);
+  updateMissionProgress('quiz',1);
+
+  document.getElementById('explainText').textContent=q.explanation;
+  document.getElementById('quizExplain').classList.add('show');
+  document.getElementById('quizNextBtn').classList.add('show');
+  saveData();
+}
+
+function nextQuestion(){
+  quizState.current++;
+  if(quizState.current>=quizState.questions.length){
+    showResult();
+  } else {
+    renderQuizQuestion();
+  }
+}
+
+function updateUnitLog(q,isCorrect){
+  const unitId=getUnitIdForQuestion(q);
+  if(!userData.study_log[unitId])userData.study_log[unitId]={correct:0,total:0};
+  userData.study_log[unitId].total++;
+  if(isCorrect)userData.study_log[unitId].correct++;
+}
+
+function getUnitIdForQuestion(q){
+  const allUnits=[...UNITS[5],...UNITS[6]];
+  for(const u of allUnits){if(u.filter(q))return u.id;}
+  return 'misc';
+}
+
+function showResult(){
+  const total=quizState.questions.length;
+  const correct=quizState.correct;
+  const elapsed=Math.round((Date.now()-quizState.startTime)/1000);
+  const pct=Math.round(correct/total*100);
+
+  let rankLabel,rankClass;
+  if(pct>=90){rankLabel='Sランク！';rankClass='rank-S';}
+  else if(pct>=70){rankLabel='Aランク';rankClass='rank-A';}
+  else if(pct>=50){rankLabel='Bランク';rankClass='rank-B';}
+  else{rankLabel='Cランク';rankClass='rank-C';}
+
+  const rpBonus=Math.round(pct*0.5)+10;
+  userData.rp+=rpBonus;
+  userData.rank=getRankName(userData.rp);
+
+  // Badges
+  if(correct===total&&total>=5)awardBadge('perfect');
+
+  // History
+  const now=new Date();
+  userData.history.unshift({
+    date:`${now.getMonth()+1}/${now.getDate()}`,
+    unit:quizState.questions[0]?.unit||'ランダム',
+    score:`${correct}/${total}`
+  });
+  if(userData.history.length>20)userData.history=userData.history.slice(0,20);
+
+  document.getElementById('resultIcon').textContent=pct>=70?'🎉':'😅';
+  document.getElementById('resultScore').textContent=`${correct} / ${total}`;
+  document.getElementById('resultRankBadge').textContent=rankLabel;
+  document.getElementById('resultRankBadge').className='result-rank-badge '+rankClass;
+  document.getElementById('resultRpNum').textContent=rpBonus;
+  document.getElementById('rCorrect').textContent=correct;
+  document.getElementById('rWrong').textContent=total-correct;
+  document.getElementById('rTime').textContent=elapsed;
+
+  // Wrong review
+  const wrongItems=quizState.results.filter(r=>!r.correct);
+  let reviewHtml='';
+  if(wrongItems.length>0){
+    reviewHtml='<div class="section-label" style="margin-top:16px">まちがえた問題を復習</div>';
+    wrongItems.forEach(item=>{
+      reviewHtml+=`<div class="card card-sm" style="margin-bottom:10px">
+        <div style="font-size:13px;font-weight:700;margin-bottom:8px;color:var(--red)">✗ ${item.q.question}</div>
+        <div style="font-size:12px;color:var(--green);font-weight:700;margin-bottom:4px">✓ 正解: ${item.q.choices[item.q.answer]}</div>
+        <div style="font-size:12px;color:var(--text-sub)">${item.q.explanation}</div>
+      </div>`;
+    });
+  }
+  document.getElementById('wrongReviewSection').innerHTML=reviewHtml;
+
+  saveData();
+  updateMissionProgress('test_complete',1);
+  showView('resultView');
+}
+
+function confirmQuit(){
+  showModal('クイズをやめる','途中でやめてもRPは獲得できません。',
+    [{label:'やめる',action:()=>{closeModal();showView('homeView');updateHomeUI();},danger:true},
+     {label:'続ける',action:closeModal}]);
+}
+
+// ============================================================
+// TEST MODE
+// ============================================================
+function startTest(){
+  const qs=shuffle([...QUESTIONS]).slice(0,10);
+  testState={questions:qs,current:0,correct:0,timer:null,timeLeft:60,startTime:Date.now()};
+  showView('testView');
+  renderTestQuestion();
+  startTestTimer();
+}
+
+function renderTestQuestion(){
+  const q=testState.questions[testState.current];
+  const total=testState.questions.length;
+  const num=testState.current+1;
+
+  document.getElementById('testQNum').textContent=`問題 ${num} / ${total}`;
+  document.getElementById('testProgressFill').style.width=(num/total*100)+'%';
+  document.getElementById('testQuestion').textContent=q.question;
+
+  const {shuffled, correctIdx}=shuffleChoices(q);
+  testState.currentCorrectIdx=correctIdx; // シャッフル後の正解インデックスを保存
+
+  const labels=['A','B','C','D'];
+  const list=document.getElementById('testChoiceList');
+  list.innerHTML='';
+  shuffled.forEach((c,i)=>{
+    const btn=document.createElement('button');
+    btn.className='choice-btn';
+    btn.innerHTML=`<span class="choice-label">${labels[i]}</span>${c}`;
+    btn.onclick=()=>answerTest(i,btn);
+    list.appendChild(btn);
+  });
+}
+
+function startTestTimer(){
+  testState.timeLeft=60;
+  updateTestTimer();
+  testState.timer=setInterval(()=>{
+    testState.timeLeft--;
+    updateTestTimer();
+    if(testState.timeLeft<=0){
+      clearInterval(testState.timer);
+      // Auto-wrong
+      answerTest(-1,null,true);
+    }
+  },1000);
+}
+
+function updateTestTimer(){
+  const el=document.getElementById('testTimer');
+  el.textContent=testState.timeLeft;
+  el.style.color=testState.timeLeft<=10?'var(--red)':'var(--yellow)';
+}
+
+function answerTest(idx,btn,timeout=false){
+  clearInterval(testState.timer);
+  const q=testState.questions[testState.current];
+  const correctIdx=testState.currentCorrectIdx; // シャッフル後の正解位置
+  const btns=document.querySelectorAll('#testChoiceList .choice-btn');
+  btns.forEach(b=>b.disabled=true);
+
+  const isCorrect=idx===correctIdx;
+  if(btn)btn.classList.add(isCorrect?'correct':'wrong');
+  btns[correctIdx]?.classList.add('correct');
+
+  if(isCorrect){
+    testState.correct++;
+    userData.total_correct++;
+    userData.rp+=5;
+  } else {
+    userData.total_wrong++;
+    if(!userData.wrong_questions.includes(q.id))userData.wrong_questions.push(q.id);
+  }
+  updateUnitLog(q,isCorrect);
+
+  setTimeout(()=>{
+    testState.current++;
+    if(testState.current>=testState.questions.length){
+      showTestResult();
+    } else {
+      renderTestQuestion();
+      startTestTimer();
+    }
+  },800);
+}
+
+function showTestResult(){
+  quizState={questions:testState.questions,current:testState.current,
+             correct:testState.correct,wrong:testState.questions.length-testState.correct,
+             startTime:testState.startTime,results:[],mode:'test'};
+  saveData();
+  showResult();
+}
+
+function confirmTestQuit(){
+  clearInterval(testState.timer);
+  showModal('テストをやめる','テストを途中でやめます。',
+    [{label:'やめる',action:()=>{closeModal();showView('homeView');updateHomeUI();},danger:true},
+     {label:'続ける',action:()=>{closeModal();startTestTimer();}}]);
+}
+
+// ============================================================
+// BOOKSHELF
+// ============================================================
+function renderBookshelf(){
+  const grade5books=BOOKS.filter(b=>b.grade===5);
+  const grade6books=BOOKS.filter(b=>b.grade===6);
+
+  let html=`
+    <div class="shelf">
+      <div class="shelf-label">📚 5年生の本棚</div>
+      <div class="shelf-row">
+        ${grade5books.map(b=>renderBook(b)).join('')}
+      </div>
+    </div>
+    <div class="shelf">
+      <div class="shelf-label">📚 6年生の本棚</div>
+      <div class="shelf-row">
+        ${grade6books.map(b=>renderBook(b)).join('')}
+      </div>
+    </div>
+  `;
+
+  const unlocked=BOOKS.filter(b=>userData.rp>=b.reqRP).length;
+  html+=`<div class="card" style="text-align:center">
+    <div style="font-size:28px;font-weight:900;color:var(--yellow)">${unlocked} / ${BOOKS.length}</div>
+    <div style="font-size:12px;color:var(--text-sub);margin-top:4px">冊解放</div>
+    <div style="margin-top:12px;height:8px;background:var(--gray-light);border-radius:4px;overflow:hidden">
+      <div style="height:100%;background:linear-gradient(90deg,var(--yellow),var(--green));border-radius:4px;width:${Math.round(unlocked/BOOKS.length*100)}%;transition:width 1s ease"></div>
+    </div>
+  </div>`;
+
+  document.getElementById('bookshelfContent').innerHTML=html;
+}
+
+function renderBook(b){
+  const locked=userData.rp<b.reqRP;
+  const stars=locked?'🔒':Array(3).fill('⭐').join('');
+  return `<div class="book${locked?' locked':''}" onclick="${locked?`showToast('RP ${b.reqRP}で解放')`:`showBookDetail('${b.id}')`}">
+    <div class="book-spine" style="background:linear-gradient(180deg,${b.color},${b.color}AA)">${b.title}</div>
+    <div class="book-star">${locked?'🔒':'⭐'}</div>
+  </div>`;
+}
+
+function showBookDetail(id){
+  const b=BOOKS.find(x=>x.id===id);
+  if(!b)return;
+  showToast(`「${b.title}」を開いた！`);
+}
+
+// ============================================================
+// ANALYSIS
+// ============================================================
+function renderAnalysis(){
+  const allUnits=getAllUnitsFlat();
+  let html='';
+
+  // Weak units
+  const weakUnits=allUnits.filter(u=>{
+    const log=userData.study_log[u.id];
+    return log&&log.total>=3&&(log.correct/log.total)<0.6;
+  });
+
+  if(weakUnits.length>0){
+    html+=`<div class="weak-alert">
+      <div class="weak-title">⚠ 苦手単元を発見！</div>
+      ${weakUnits.map(u=>`<div style="display:flex;align-items:center;gap:8px;margin-bottom:6px">
+        <span>${u.emoji}</span><span style="font-size:13px;font-weight:700">${u.name}</span>
+        <span style="font-size:11px;color:var(--text-sub);margin-left:auto">正答率 ${Math.round((userData.study_log[u.id].correct/userData.study_log[u.id].total)*100)}%</span>
+      </div>`).join('')}
+    </div>`;
+  }
+
+  // Unit bars
+  html+=`<div class="analysis-card">
+    <div class="analysis-header">📊 単元別正答率</div>
+    <div class="analysis-body">`;
+
+  allUnits.forEach(u=>{
+    const log=userData.study_log[u.id];
+    const pct=log&&log.total>0?Math.round(log.correct/log.total*100):0;
+    const color=pct>=80?'var(--green)':pct>=60?'var(--blue)':pct>=40?'var(--yellow)':'var(--red)';
+    html+=`<div class="unit-bar-row">
+      <div class="unit-bar-name">${u.emoji} ${u.name}</div>
+      <div class="unit-bar-track"><div class="unit-bar-fill" style="width:${pct}%;background:${color}"></div></div>
+      <div class="unit-bar-val" style="color:${color}">${log&&log.total>0?pct+'%':'--'}</div>
+    </div>`;
+  });
+  html+='</div></div>';
+
+  // AI Recommendations
+  html+=`<div class="analysis-card">
+    <div class="analysis-header">🤖 AIからのアドバイス</div>
+    <div class="analysis-body">`;
+
+  if(weakUnits.length>0){
+    html+=`<div style="font-size:13px;line-height:1.6;margin-bottom:12px">苦手な単元が見つかりました！特に<strong>「${weakUnits[0].name}」</strong>を重点的に練習しましょう。</div>`;
+    html+=`<div style="margin-bottom:8px"><span class="ai-chip">💡 ${weakUnits[0].name}のクイズ</span><span class="ai-chip">📚 ${weakUnits[0].name}の図鑑</span></div>`;
+  } else {
+    const total=userData.total_correct+userData.total_wrong;
+    if(total===0){
+      html+=`<div style="font-size:13px;color:var(--text-sub)">まだデータがありません。クイズに挑戦してみましょう！</div>`;
+    } else {
+      html+=`<div style="font-size:13px;line-height:1.6">素晴らしい！全体的に高い正答率です。新しい単元にも挑戦してみましょう！</div>`;
+    }
+  }
+  html+='</div></div>';
+
+  // Study pattern
+  const total=userData.total_correct+userData.total_wrong;
+  const overallAcc=total>0?Math.round(userData.total_correct/total*100):0;
+  html+=`<div class="analysis-card">
+    <div class="analysis-header">📈 学習サマリー</div>
+    <div class="analysis-body">
+      <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:12px;text-align:center">
+        <div style="background:var(--gray-light);border-radius:12px;padding:14px">
+          <div style="font-size:28px;font-weight:900;color:var(--blue)">${total}</div>
+          <div style="font-size:11px;color:var(--text-sub)">総問題数</div>
+        </div>
+        <div style="background:var(--gray-light);border-radius:12px;padding:14px">
+          <div style="font-size:28px;font-weight:900;color:${overallAcc>=70?'var(--green)':'var(--red)'}">${total>0?overallAcc+'%':'--'}</div>
+          <div style="font-size:11px;color:var(--text-sub)">全体正答率</div>
+        </div>
+      </div>
+    </div>
+  </div>`;
+
+  document.getElementById('analysisContent').innerHTML=html;
+}
+
+// ============================================================
+// MY PAGE
+// ============================================================
+function renderMyPage(){
+  userData.rank=getRankName(userData.rp);
+  document.getElementById('mpName').textContent='理科探究者';
+  document.getElementById('mpRank').textContent=userData.rank;
+  document.getElementById('mpRp').textContent=userData.rp;
+
+  const total=userData.total_correct+userData.total_wrong;
+  document.getElementById('mpTotal').textContent=total;
+  document.getElementById('mpAcc').textContent=total>0?Math.round(userData.total_correct/total*100)+'%':'--';
+  document.getElementById('mpDays').textContent=Object.keys(userData.study_log).filter(k=>userData.study_log[k].total>0).length;
+
+  // Badges
+  const badgeEl=document.getElementById('badgeGrid');
+  badgeEl.innerHTML=BADGES.map(b=>{
+    const earned=userData.badges.includes(b.id);
+    return `<div class="badge-item${earned?'':' locked'}" title="${b.desc}">
+      <span class="badge-emoji">${b.emoji}</span>
+      <div class="badge-name">${b.name}</div>
+    </div>`;
+  }).join('');
+
+  // History
+  const histEl=document.getElementById('historyList');
+  if(userData.history.length===0){
+    histEl.innerHTML='<div class="empty-state"><span class="empty-icon">📋</span><div class="empty-msg">まだ学習履歴がありません</div></div>';
+  } else {
+    histEl.innerHTML=userData.history.slice(0,10).map(h=>`
+      <div class="history-item">
+        <div class="history-date">${h.date}</div>
+        <div class="history-unit">${h.unit}</div>
+        <div class="history-score">${h.score}</div>
+      </div>
+    `).join('');
+  }
+}
+
+// ============================================================
+// MISSIONS
+// ============================================================
+function generateMissions(){
+  const today=getTodayString();
+  if(userData.missions.date===today)return; // already generated
+
+  userData.missions={
+    date:today,
+    tasks:[
+      {id:'m1',icon:'⚡',title:'クイズに挑戦',desc:'今日10問正解しよう',type:'quiz_correct',target:10,progress:0,rp:30,done:false},
+      {id:'m2',icon:'📚',title:'図鑑を読む',desc:'単元の図鑑を1つ見よう',type:'zukan',target:1,progress:0,rp:20,done:false},
+      {id:'m3',icon:'🔄',title:'苦手問題に挑戦',desc:'まちがえた問題を3問復習',type:'wrong_review',target:3,progress:0,rp:25,done:false},
+      {id:'m4',icon:'🏆',title:'テストに挑戦',desc:'テストモードを1回クリア',type:'test_complete',target:1,progress:0,rp:50,done:false},
+    ]
+  };
+  saveData();
+}
+
+function updateMissionProgress(type,amount){
+  if(!userData.missions.tasks)return;
+  userData.missions.tasks.forEach(task=>{
+    if(task.type===type&&!task.done){
+      task.progress=Math.min(task.progress+amount,task.target);
+      if(task.progress>=task.target&&!task.done){
+        task.done=true;
+        userData.rp+=task.rp;
+        showRPBurst(`+${task.rp} RP`);
+        showToast(`ミッション達成！ +${task.rp} RP 🎯`);
+        checkAllMissionsDone();
+      }
+    }
+  });
+  saveData();
+}
+
+function checkAllMissionsDone(){
+  const allDone=userData.missions.tasks.every(t=>t.done);
+  if(allDone){
+    setTimeout(()=>{
+      showToast('全ミッション達成！ +100 RP ✨');
+      userData.rp+=100;
+      saveData();
+    },1000);
+  }
+}
+
+function renderMissions(){
+  const today=getTodayString();
+  const date=new Date();
+  document.getElementById('missionDate').textContent=`${date.getMonth()+1}月${date.getDate()}日のミッション`;
+
+  const tasks=userData.missions.tasks||[];
+  let html='';
+  tasks.forEach(task=>{
+    const pct=Math.round(task.progress/task.target*100);
+    html+=`<div class="mission-card${task.done?' done':''}" onclick="handleMissionClick('${task.type}')">
+      <span class="mission-icon">${task.icon}</span>
+      <div class="mission-info">
+        <div class="mission-title">${task.title}</div>
+        <div class="mission-desc">${task.desc}</div>
+        <div class="mission-rp">🪙 +${task.rp} RP</div>
+        ${!task.done?`<div class="mission-bar"><div class="mission-bar-fill" style="width:${pct}%"></div></div>
+        <div style="font-size:10px;color:var(--text-sub);margin-top:4px">${task.progress} / ${task.target}</div>`:''}
+      </div>
+      ${task.done?'<span class="mission-check">✅</span>':''}
+    </div>`;
+  });
+  document.getElementById('missionList').innerHTML=html;
+
+  // Next reset time
+  const next=getNextResetTime();
+  document.getElementById('refreshNote').textContent=`次のリセット: 明日 5:30 (あと ${next})`;
+}
+
+function handleMissionClick(type){
+  if(type==='quiz_correct'||type==='wrong_review')startQuiz('random');
+  else if(type==='zukan'){showView('studyView');renderStudyView();}
+  else if(type==='test_complete')startTest();
+}
+
+function getTodayString(){
+  const d=new Date();
+  return `${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}`;
+}
+
+function getNextResetTime(){
+  const now=new Date();
+  const next=new Date(now);
+  next.setHours(5,30,0,0);
+  if(now>=next)next.setDate(next.getDate()+1);
+  const diff=next-now;
+  const h=Math.floor(diff/3600000);
+  const m=Math.floor((diff%3600000)/60000);
+  return `${h}時間${m}分`;
+}
+
+// ============================================================
+// SETTINGS
+// ============================================================
+function renderSettings(){
+  const s=userData.settings;
+  document.getElementById('setGrade5').classList.toggle('selected',s.grade===5);
+  document.getElementById('setGrade6').classList.toggle('selected',s.grade===6);
+  document.getElementById('setGradeBoth').classList.toggle('selected',s.grade===0);
+  document.getElementById('soundToggle').checked=s.sound!==false;
+  document.getElementById('animToggle').checked=s.anim!==false;
+  document.getElementById('diffSelect').value=s.diff||'all';
+}
+
+function setGrade(g){
+  userData.settings.grade=g;
+  renderSettings();
+  saveData();
+  showToast(g===0?'両方の学年を設定しました':g+'年生を設定しました');
+}
+
+function saveSetting(key,val){
+  userData.settings[key]=val;
+  saveData();
+}
+
+function confirmReset(){
+  showModal('データをリセット','全ての学習データ・RP・バッジが消えます。本当にリセットしますか？',
+    [{label:'リセットする',action:()=>{
+      closeModal();
+      userData={rank:'見習い研究員',rp:0,accuracy:0,
+        total_correct:0,total_wrong:0,history:[],wrong_questions:[],
+        badges:[],titles:[],study_log:{},
+        settings:{grade:0,sound:true,anim:true,diff:'all'},
+        missions:{date:'',tasks:[]},streak:0,last_study_date:''};
+      saveData();
+      showToast('データをリセットしました');
+      updateHomeUI();
+    },danger:true},{label:'キャンセル',action:closeModal}]);
+}
+
+// ============================================================
+// BADGES & STREAKS
+// ============================================================
+function awardBadge(id){
+  if(!userData.badges.includes(id)){
+    userData.badges.push(id);
+    const badge=BADGES.find(b=>b.id===id);
+    if(badge)showToast(`バッジ獲得：${badge.emoji} ${badge.name}`);
+    saveData();
+  }
+}
+
+function updateDailyStreak(){
+  const today=getTodayString();
+  if(userData.last_study_date===today)return;
+  const yesterday=getYesterdayString();
+  if(userData.last_study_date===yesterday){
+    userData.streak=(userData.streak||0)+1;
+  } else {
+    userData.streak=1;
+  }
+  userData.last_study_date=today;
+  if(userData.streak>=3)awardBadge('streak3');
+  if(userData.streak>=7)awardBadge('streak7');
+  saveData();
+}
+
+function getYesterdayString(){
+  const d=new Date();
+  d.setDate(d.getDate()-1);
+  return `${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}`;
+}
+
+// ============================================================
+// HELPERS
+// ============================================================
+function getAllUnitsFlat(){return[...UNITS[5],...UNITS[6]];}
+
+// ============================================================
+// MODAL
+// ============================================================
+function showModal(title,body,btns){
+  document.getElementById('modalTitle').textContent=title;
+  document.getElementById('modalBody').textContent=body;
+  document.getElementById('modalBtns').innerHTML=btns.map((b,i)=>`
+    <button onclick="__modalBtns[${i}]()" style="
+      background:${b.danger?'var(--red)':'var(--blue)'};
+      color:#fff;font-size:15px;font-weight:800;
+      padding:14px;border-radius:var(--radius);
+      width:100%;margin-bottom:8px;cursor:pointer;border:none;font-family:inherit
+    ">${b.label}</button>
+  `).join('');
+  window.__modalBtns=btns.map(b=>b.action);
+  document.getElementById('modal').classList.add('show');
+}
+function closeModal(){document.getElementById('modal').classList.remove('show');}
+
+// ============================================================
+// TOAST
+// ============================================================
+function showToast(msg){
+  const t=document.getElementById('toast');
+  t.textContent=msg;
+  t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),2400);
+}
+
+// ============================================================
+// RP BURST ANIMATION
+// ============================================================
+function showRPBurst(msg){
+  const el=document.createElement('div');
+  el.className='rp-burst';
+  el.textContent=msg;
+  document.body.appendChild(el);
+  setTimeout(()=>el.remove(),1300);
+}
+
+// ============================================================
+// SOUND (Web Audio API - simple beeps)
+// ============================================================
+let audioCtx=null;
+function getAudio(){
+  if(!audioCtx)try{audioCtx=new(window.AudioContext||window.webkitAudioContext)();}catch(e){}
+  return audioCtx;
+}
+function playSound(type){
+  if(!userData.settings?.sound)return;
+  try{
+    const ctx=getAudio();
+    if(!ctx)return;
+    const osc=ctx.createOscillator();
+    const gain=ctx.createGain();
+    osc.connect(gain);gain.connect(ctx.destination);
+    if(type==='correct'){osc.frequency.value=880;gain.gain.value=0.1;osc.start();osc.stop(ctx.currentTime+0.15);}
+    else if(type==='wrong'){osc.frequency.value=200;gain.gain.value=0.08;osc.start();osc.stop(ctx.currentTime+0.25);}
+  }catch(e){}
+}
+
+// ============================================================
+// TITLE BUBBLES
+// ============================================================
+function createBubbles(){
+  const container=document.getElementById('titleBubbles');
+  for(let i=0;i<15;i++){
+    const b=document.createElement('div');
+    b.className='bubble';
+    const size=20+Math.random()*80;
+    b.style.cssText=`
+      width:${size}px;height:${size}px;
+      left:${Math.random()*100}%;
+      background:${['#fff','#FFB800','#2DBF7A'][Math.floor(Math.random()*3)]};
+      animation-duration:${5+Math.random()*10}s;
+      animation-delay:${Math.random()*8}s;
+    `;
+    container.appendChild(b);
+  }
+}
+
+// ============================================================
+// INIT
+// ============================================================
+window.addEventListener('DOMContentLoaded',()=>{
+  loadData();
+  createBubbles();
+  generateMissions();
+});
+</script>
+</body>
+</html>
